@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import sys
 import time
@@ -117,6 +118,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     _dump(run_dir / "summary.json", {
         "run_id": args.run_id, "repo": adapter.spec.slug, "base_commit": adapter.spec.base_commit,
         "upstream_commit": mirror.upstream,
+        "args": {k: getattr(args, k) for k in ("repo", "candidates", "build", "ship", "profile_runs")},
         "llm_models": list(llm.cfg.models), "llm_mode": llm.cfg.mode, "llm_calls": len(llm.calls),
         "llm_cached": sum(1 for c in llm.calls if c["cached"]), "candidates": len(cands),
         "novelty_rejected": sorted(invalid), "built": [d.task_name for d in drafts],
@@ -127,6 +129,36 @@ def cmd_run(args: argparse.Namespace) -> int:
     report = write_report(run_dir, run_dir / "report.html")
     _say(f"done: shipped {len(shipped)}/{len(drafts)}; evidence page {report}")
     return 0
+
+
+def cmd_replay(args: argparse.Namespace) -> int:
+    """Rerun a recorded run offline (no key, no network for the model) into a scratch folder and compare every
+    task package's manifest with the shipped one. Exit 0 only if every package is byte-identical."""
+    src = Path(args.runs) / args.run_id
+    summary = json.loads((src / "summary.json").read_text(encoding="utf-8"))
+    rec = summary.get("args", {})
+    upstream = summary.get("upstream_commit") or next(
+        iter(json.loads((src / "novelty.json").read_text(encoding="utf-8")).values()))["details"]["upstream_commit"]
+    out = Path(args.out)
+    shutil.copytree(src / "cassette", out / args.run_id / "cassette", dirs_exist_ok=True)
+    os.environ["KK_LLM_MODE"] = "replay"
+    run_args = argparse.Namespace(
+        repo=rec.get("repo", summary["repo"].split("/")[-1]), run_id=args.run_id,
+        candidates=rec.get("candidates", summary["candidates"]), build=rec.get("build", len(summary["built"])),
+        ship=rec.get("ship", max(1, len(summary["shipped"]))), workers=args.workers,
+        profile_runs=rec.get("profile_runs", 3), skip_harbor=True, upstream=upstream, runs=str(out),
+        cache=args.cache, tasks=str(out / "tasks"), harbor=args.harbor)
+    cmd_run(run_args)
+    shipped = Path(args.tasks)
+    rows = []
+    for name in summary["shipped"]:
+        a, b = shipped / name / "manifest.sha256", out / "tasks" / name / "manifest.sha256"
+        same = a.exists() and b.exists() and a.read_bytes() == b.read_bytes()
+        rows.append((name, same))
+        _say(f"replay {name}: {'identical' if same else 'DIFFERENT'}")
+    ok = bool(rows) and all(s for _, s in rows)
+    _say(f"replay: {sum(s for _, s in rows)}/{len(rows)} task packages byte-identical to {shipped}")
+    return 0 if ok else 1
 
 
 def cmd_report(args: argparse.Namespace) -> int:
@@ -180,10 +212,16 @@ def main(argv: list[str] | None = None) -> int:
     rep = sub.add_parser("report", help="HTML evidence page for a finished run")
     rep.add_argument("--run-id", required=True)
     rep.add_argument("--out", default="")
-    for p in (run, val, prof, rep):
+    rpl = sub.add_parser("replay", help="rerun a recorded run offline and compare its packages byte for byte")
+    rpl.add_argument("--run-id", default="sample")
+    rpl.add_argument("--out", default="/tmp/kaarkhana-replay")
+    rpl.add_argument("--workers", type=int, default=4)
+    for p in (run, val, prof, rep, rpl):
         p.add_argument("--runs", default="runs")
         p.add_argument("--cache", default="cache")
         p.add_argument("--tasks", default="tasks")
         p.add_argument("--harbor", default="harbor")
     args = ap.parse_args(argv)
-    return {"run": cmd_run, "validate": cmd_validate, "profile": cmd_profile, "report": cmd_report}[args.cmd](args)
+    commands = {"run": cmd_run, "validate": cmd_validate, "profile": cmd_profile, "report": cmd_report,
+                "replay": cmd_replay}
+    return commands[args.cmd](args)
