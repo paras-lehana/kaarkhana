@@ -1,7 +1,7 @@
 """Critique-loop helpers: G7 augmentation (merge / drop tests), late-round test context, mutant skip filter."""
 
 from kaarkhana.stages.author import drop_tests, merge_tests
-from kaarkhana.stages.implement import failing_test_source
+from kaarkhana.stages.implement import failing_test_source, implement
 from kaarkhana.stages.mutate import generate_mutants
 
 EXISTING = '''import click
@@ -61,3 +61,62 @@ def test_skip_hook_removes_docstring_mutants():
     assert any("returns True" in m.original for m in every) or every  # the pool exists
     kept = generate_mutants(PATCH, max_mutants=50, skip=lambda f, t: t == "returns True when x > 1")
     assert kept and all("returns True" not in m.original for m in kept)
+
+
+class _Reply:
+    def __init__(self, text):
+        self.text, self.model = text, "fake"
+
+
+class _LLM:
+    def __init__(self, replies):
+        self.replies = list(replies)
+
+    def chat(self, role, messages, temperature=0.0):
+        return _Reply(self.replies.pop(0))
+
+
+class _Spec:
+    slug, base_ref = "pallets/click", "8.5.1"
+
+
+class _Adapter:
+    spec, editable_prefixes = _Spec(), ("src/",)
+
+
+class _Workbench:
+    """Files in a dict; the feature test passes once `feature` is defined in src/click/core.py."""
+
+    def __init__(self):
+        self.files = {"src/click/core.py": "def old():\n    return 1\n", "src/click/__init__.py": ""}
+
+    def reset(self):
+        pass
+
+    def read(self, path):
+        if path not in self.files:
+            raise FileNotFoundError(path)
+        return self.files[path]
+
+    def put(self, path, text):
+        self.files[path] = text
+
+    def run_tests(self, paths=None):
+        ok = "def feature" in self.files["src/click/core.py"]
+        if paths:
+            return {"tests/test_kk.py::test_f": "passed" if ok else "failed"}, ""
+        return {"tests/test_x.py::test_old": "passed"}, ""
+
+    def diff(self):
+        return "patch"
+
+
+def test_passing_files_are_judged_even_if_one_edit_block_did_not_apply():
+    reply = ("src/click/core.py\n<<<<<<< SEARCH\ndef old():\n=======\ndef feature():\n    return 2\n\n\n"
+             "def old():\n>>>>>>> REPLACE\n\nsrc/click/core.py\n<<<<<<< SEARCH\ndef not_in_the_file():\n=======\n"
+             "pass\n>>>>>>> REPLACE\n")
+    res = implement(_LLM([reply]), _Workbench(), _Adapter(), "R1: add feature()", ["src/click/core.py"],
+                    "tests/test_kk.py", "def test_f(): pass\n", ["tests/test_kk.py::test_f"],
+                    {"tests/test_x.py::test_old"}, max_rounds=2)
+    assert res.passed and res.rounds == 1 and res.patch == "patch"
+    assert res.log[0]["apply_problems"] and res.log[0]["p2p_broken"] == []

@@ -76,6 +76,8 @@ python -m kaarkhana replay --run-id sample --out /tmp/kaarkhana-replay   # exit 
 | `tasks/` | the sample task packages (Harbor format) |
 | `evidence/` | validation evidence: Harbor matrix, gate results, mutation results, variation report |
 | `runs/sample/` | the sample run: recorded model exchanges, per-task histories, profiles |
+| `tests/` | unit tests for the factory (gates, transport, selection, packaging) |
+| `tools/` | developer helpers: sync to a Docker host, an ideation smoke check, a packaging smoke check |
 | `TECHNICAL.md` | design decisions, assumptions, models, variation strategy, limitations |
 
 ## License

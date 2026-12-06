@@ -137,7 +137,9 @@ def implement(llm: LLM, wb: Workbench, adapter: RepoAdapter, instruction: str, f
         failing = [t for t in f2p if feat.get(t) != "passed"]
         entry = {"round": rnd, "model": reply.model, "edits": len(edits), "apply_problems": problems,
                  "f2p_failing": failing}
-        if not failing and not problems:
+        # The container's files are what ships (wb.diff), so they are what gets judged: once every feature test
+        # passes, a block that did not apply (or a reply with no blocks) does not matter; the full suite decides.
+        if not failing:
             full, full_tail = wb.run_tests()
             broken = sorted(t for t in p2p if full.get(t) != "passed")
             entry["p2p_broken"] = broken[:20]
