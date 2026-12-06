@@ -167,8 +167,14 @@ def _implement_with_repair(line: Line, draft: TaskDraft, wb: Workbench) -> None:
                                                    {"failing": result.failing, "rounds": result.rounds})
     if not result.failing and broken:
         draft.gates["G5_no_regression"] = GateResult("G5_no_regression", False, {"broken": broken})
-    raise Reject(f"G4/G5: no implementation passed all feature tests without regressions; still failing "
-                 f"{[t.split('::')[-1] for t in result.failing][:4]}{' broke ' + str(broken[:3]) if broken else ''}")
+    unapplied = (result.log[-1].get("apply_problems") or []) if result.log else []
+    if result.failing:
+        detail = f"still failing {[t.split('::')[-1] for t in result.failing][:4]}"
+    elif broken:
+        detail = f"the feature tests pass but existing tests broke: {broken[:3]}"
+    else:  # the feature tests pass, but the last round's edits did not apply cleanly
+        detail = f"the last edits did not apply: {'; '.join(unapplied)[:200]}"
+    raise Reject(f"G4/G5: no implementation passed all feature tests without regressions; {detail}")
 
 
 # -- G6 -----------------------------------------------------------------------------------------------------
