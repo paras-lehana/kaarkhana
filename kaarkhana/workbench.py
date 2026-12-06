@@ -1,0 +1,90 @@
+"""A long-lived container built from the task's own environment image, used by every factory check.
+
+Responsibility: run the repository's tests at base, with a patch, with feature tests, inside the exact image
+Harbor will use; return `{node_id: outcome}` maps.
+Boundary: no model calls and no gate decisions; stages and gates.py interpret the outcomes.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import uuid
+from pathlib import Path
+
+from kaarkhana.adapters.base import RepoAdapter
+
+TEMPLATES = Path(__file__).parent / "templates"
+
+
+def build_image(adapter: RepoAdapter, cache_dir: Path) -> str:
+    """Build (or reuse) the environment image from the adapter's Dockerfile."""
+    ctx = cache_dir / "env" / adapter.spec.key
+    ctx.mkdir(parents=True, exist_ok=True)
+    (ctx / "Dockerfile").write_text(adapter.spec.dockerfile, encoding="utf-8", newline="\n")
+    subprocess.run(["docker", "build", "-q", "-t", adapter.spec.image_tag, str(ctx)], check=True,
+                   capture_output=True)
+    return adapter.spec.image_tag
+
+
+class Workbench:
+    """One container per worker. The repo lives at /repo; /work is a host-mounted scratch dir."""
+
+    def __init__(self, adapter: RepoAdapter, image: str, work_dir: Path) -> None:
+        self.adapter = adapter
+        self.work = work_dir.resolve()
+        (self.work / "plugin").mkdir(parents=True, exist_ok=True)
+        (self.work / "plugin" / "kk_results.py").write_text(
+            (TEMPLATES / "kk_results.py").read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
+        self.name = f"kk-wb-{uuid.uuid4().hex[:8]}"
+        subprocess.run(["docker", "run", "-d", "--rm", "--name", self.name, "--network", "none",
+                        "-v", f"{self.work}:/work", image, "sleep", "infinity"], check=True, capture_output=True)
+
+    def sh(self, cmd: str, timeout: int = 900) -> tuple[int, str]:
+        proc = subprocess.run(["docker", "exec", self.name, "bash", "-lc", cmd], capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", timeout=timeout)
+        return proc.returncode, proc.stdout + proc.stderr
+
+    def reset(self) -> None:
+        """Back to the pristine base commit (tracked and untracked changes dropped)."""
+        rc, out = self.sh("cd /repo && git reset -q && git checkout -q -- . && git clean -qfd")
+        if rc != 0:
+            raise RuntimeError(f"reset failed: {out[-400:]}")
+
+    def apply(self, patch: str, name: str = "change.patch") -> tuple[bool, str]:
+        (self.work / name).write_text(patch, encoding="utf-8", newline="\n")
+        rc, out = self.sh(f"cd /repo && git apply --whitespace=nowarn /work/{name}")
+        return rc == 0, out[-1500:]
+
+    def put(self, repo_path: str, content: str) -> None:
+        tmp = self.work / "put.tmp"
+        tmp.write_text(content, encoding="utf-8", newline="\n")
+        rc, out = self.sh(f"mkdir -p /repo/$(dirname {repo_path}) && cp /work/put.tmp /repo/{repo_path}")
+        if rc != 0:
+            raise RuntimeError(out)
+
+    def read(self, repo_path: str) -> str:
+        rc, out = self.sh(f"cat /repo/{repo_path}")
+        if rc != 0:
+            raise FileNotFoundError(repo_path)
+        return out
+
+    def diff(self, exclude_tests: bool = True) -> str:
+        """Unified diff of the working tree against base (new files included), source only."""
+        self.sh("cd /repo && git add -A -N .")
+        spec = f" -- . ':(exclude){self.adapter.spec.tests_dir}'" if exclude_tests else ""
+        rc, out = self.sh(f"cd /repo && git diff --no-color --no-ext-diff{spec}")
+        return out if out.endswith("\n") or not out else out + "\n"
+
+    def run_tests(self, paths: list[str] | None = None, timeout: int = 900) -> tuple[dict[str, str], str]:
+        """Run tests and return ({node_id: outcome}, tail of the pytest output)."""
+        results = f"/work/results-{uuid.uuid4().hex[:6]}.json"
+        cmd = self.adapter.test_command(paths, results, "/work/plugin")
+        _, out = self.sh(cmd, timeout=timeout)
+        host = self.work / Path(results).name
+        outcomes = json.loads(host.read_text(encoding="utf-8")) if host.exists() else {}
+        host.unlink(missing_ok=True)
+        return outcomes, out[-6000:]
+
+    def close(self) -> None:
+        subprocess.run(["docker", "rm", "-f", self.name], capture_output=True)

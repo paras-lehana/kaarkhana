@@ -1,0 +1,76 @@
+# Kaarkhana (कारख़ाना, "factory")
+
+**A guarded coding-task factory: point it at a repository and a commit, and it ships SWE-bench-style
+[Harbor](https://github.com/harbor-framework/harbor) task packages that have already passed nine gates, with the
+evidence for every gate inside the package.**
+
+Built for the Innodata AI Hackathon 2026, Track 1 (Coding Task Factory), on
+[pallets/click](https://github.com/pallets/click) at release **8.5.1**
+(`cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`).
+
+<!-- RESULTS -->
+
+## Why a factory needs guards
+
+A coding task is only useful for evaluating AI agents if it is **solvable** (the reference passes), **not already
+solved** (the tests fail on the untouched repo), **regression-safe** (existing tests still pass), **sensitive**
+(a wrong implementation fails), **fair** (the tests check only what the statement says, the lesson behind
+SWE-bench Verified) and **new** (the feature is not already upstream, the contamination lesson behind LiveCodeBench).
+Kaarkhana turns each of those properties into a gate that runs automatically, and a failed gate sends a written
+critique back to the stage that owns it.
+
+```
+repo + commit
+ P0 profile ......... build the Harbor environment image; run the suite 3x; pass_to_pass = tests passing every time
+ P1 ideate .......... the model proposes features on a variation grid (subsystem x change kind x surface)
+  G1 novelty ........ the new identifiers must not exist at base or on upstream main (contamination guard)
+ P2 select .......... max-min diversity selection; near-duplicates rejected with a reason
+ P3 statement ....... instruction.md with numbered requirements R1..Rn
+  G2 statement ...... structured, complete, and leaks neither tests nor solution
+ P4 tests ........... written from the statement ONLY; every test tagged `# covers: R?`
+  G8 fairness ....... checklist judge: each test asserts only what its requirements state; every R is covered
+  G3 fail at base ... every feature test fails on the untouched repo        (= Harbor nop 0.0)
+ P5 implement ....... reference patch with a test-feedback loop
+  G4 pass ........... every feature test passes with the patch
+  G5 no regression .. every pass_to_pass test still passes
+  G6 stability ...... G3-G5 repeated; identical outcomes
+  G7 mutation ....... mutants of the reference patch must be caught by the feature tests
+ P6 package ......... Harbor task directory, LF-only, manifest.sha256
+  G9 harbor ......... harbor run -a nop => 0.0 and -a oracle => 1.0
+```
+
+## Quick start
+
+Requirements: Linux with Docker (Harbor needs it), Python 3.12+, `git`.
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate
+pip install -e ".[validate,dev]"            # harbor==0.25.* and pytest
+export KK_LLM_API_KEY=...                   # any OpenAI-compatible endpoint; default is the Gemini API
+python -m kaarkhana run --repo click --run-id my-run
+python -m kaarkhana validate --tasks tasks  # Harbor nop/oracle matrix for the shipped packages
+```
+
+Reproduce the sample run **offline, without any API key**, from its recorded model exchanges:
+
+```bash
+KK_LLM_MODE=replay python -m kaarkhana run --repo click --run-id sample --tasks /tmp/replayed
+```
+
+## Repository layout
+
+| Path | What |
+|---|---|
+| `kaarkhana/` | the factory (standard library only) |
+| `kaarkhana/adapters/` | repo-specific knowledge: Dockerfile, test command, API outline (click implemented) |
+| `kaarkhana/stages/` | P0-P6 and the gates |
+| `kaarkhana/prompts/` | every prompt, as markdown |
+| `kaarkhana/templates/` | the verifier shipped in every task: `test.sh`, `score.py`, `kk_results.py`, `solve.sh` |
+| `tasks/` | the sample task packages (Harbor format) |
+| `evidence/` | validation evidence: Harbor matrix, gate results, mutation results, variation report |
+| `runs/sample/` | the sample run: recorded model exchanges, per-task histories, profiles |
+| `TECHNICAL.md` | design decisions, assumptions, models, variation strategy, limitations |
+
+## License
+
+MIT for Kaarkhana. Generated tasks contain patches against click (BSD-3-Clause); see each `task.toml`.

@@ -1,0 +1,175 @@
+# Kaarkhana: technical explanation
+
+This document covers the design decisions, core assumptions, reused components, model choices, task-variation
+strategy, validation evidence and known limitations. Every number here comes from a recorded run in `runs/`.
+
+## 1. Problem framing
+
+The brief asks for a **factory**, not a set of hand-written tasks: a pipeline that reads a repository at a real
+commit and keeps producing feature-development tasks in Harbor format. The explainer session made three things
+explicit: the pipeline must be reusable across repositories, **meaningful variation** is the hard part, and the
+originality lies in the **guards and checkpoints** inside the pipeline.
+
+We read that as one design goal: **every property that makes a task trustworthy is checked by code before the task
+ships, and the check's output ships with the task.** A judge should never have to take a task on faith.
+
+| Property a good task needs | Where it comes from | Gate |
+|---|---|---|
+| New, not already upstream; testable without timing or randomness | LiveCodeBench / SWE-bench Verified contamination lesson | G1 novelty + determinism screen |
+| Clear, decided statement that gives nothing away | The statement is all the solver sees | G2 statement |
+| Tests fail before the feature exists | Harbor `nop` must score 0.0 | G3 fail at base |
+| Reference solution passes | Harbor `oracle` must score 1.0 | G4 pass with patch |
+| Nothing else breaks | pass_to_pass regression rule | G5 no regression |
+| Same result every time | Repeatability is 25% of the score | G6 stability |
+| Tests catch wrong implementations | Mutation testing (recommended in the brief) | G7 mutation |
+| Tests check only what is stated | SWE-bench Verified removed unfair tests | G8 fairness |
+| Works in Harbor itself | The judges' own validation matrix | G9 Harbor nop/oracle |
+
+## 2. Architecture
+
+```
+kaarkhana/
+  cli.py            run | validate | profile
+  factory.py        the line for one task: P3 -> P4 -> P5 and gates G2-G8, with bounded critique loops
+  llm.py            OpenAI-compatible client, model failover, rate pacing, record/replay cassette
+  repo.py           host-side git mirror: files at the base commit, novelty search on upstream main
+  workbench.py      a container from the task's own environment image; runs tests, applies patches
+  adapters/         repo-specific knowledge (Dockerfile, test command, API outline, test conventions)
+  stages/           profile, ideate (+G1), select, author (statement +G2, tests, fairness G8), implement,
+                    mutate (G7), package (P6), harbor (G9)
+  prompts/          every prompt as markdown
+  templates/        the verifier shipped inside every task (test.sh, score.py, kk_results.py, solve.sh)
+```
+
+**Why a workbench container.** Every factory check (G3-G7) runs in a long-lived container built from exactly the
+`environment/Dockerfile` that ships in the task, with networking disabled. A test that passes in the factory passes
+in Harbor for the same reason: it is the same image. Harbor is still run at the end (G9) as the authoritative check.
+
+**Why critique loops instead of retries.** A failed gate returns a written critique to the stage that owns it,
+and the stage retries once or twice with that critique; every version is kept in the task's history. The pattern
+comes from our image pipeline (generate, look, approve or reject with a reason, retry with one targeted change).
+Examples: a test that passes at base comes back as "this test exercises nothing new"; a surviving mutant comes back
+as "changing `>=` to `>` in types.py was not detected by any test"; an unfair test comes back with the judge's
+reason.
+
+**Adjudication.** If an implementation written from the statement keeps failing a test, the factory does not
+blindly trust either side. It sends the failing tests back to the test writer with the instruction to re-read the
+statement and fix or drop a test only if it asserts something unspecified, then implements again, starting from the
+earlier patch. Tasks that still disagree are rejected, never shipped.
+
+**What the implementer sees.** Rounds 1-2 see the statement, the editable source files and the pytest failure output.
+From round 3 they also see the source of the still-failing tests, as a developer would. The tests' fairness does not
+depend on this: it is judged separately by G8 against the statement alone.
+
+**Mutation augmentation (G7).** Mutants are one-line changes to the lines the reference patch adds (flip a
+comparison or a boolean, negate a condition, change a constant, return `None`, drop a `raise`). Lines with no code
+(docstrings, comments) are found by tokenising the patched file and are never mutated, since no test could catch
+them. If fewer than 60% of the mutants are caught, the surviving ones go to the test writer, which may add 1-4 tests,
+only for behaviour the statement specifies. An added test is kept only if it fails at base, passes with the patch and
+the whole file still passes G8; existing tests are never rewritten.
+
+## 3. The verifier inside every task
+
+`tests/test.sh` (from `kaarkhana/templates/`):
+1. writes 0 to the reward on any crash (an EXIT trap), so a broken run never yields a null reward;
+2. restores `tests/` and `pyproject.toml` to the base commit and deletes files a solver may have planted
+   (`conftest.py`, `pytest.ini`, `sitecustomize.py`, stale results), so editing tests cannot raise the score;
+3. copies the hidden feature tests in and runs the **whole** suite once with a small pytest plugin
+   (`kk_results.py`) that records one outcome per test id;
+4. `score.py` applies the Innodata rule: any pass_to_pass test not passing gives 0.0; otherwise the reward is the
+   share of fail_to_pass tests that pass.
+
+Proven on the Docker host with probe tasks: a correct patch scores 1.0, a half-correct patch 0.5, a patch that
+breaks one existing test 0.0, and the untouched repo 0.0.
+
+Harbor-specific decisions (from reading the Harbor 0.25.0 source): `solution/solve.sh` applies
+`solution/solution.patch` (Harbor never applies patches itself); the verifier runs in the shared container (the
+`harbor task init` default "separate" mode would score the oracle 0); every file is written with LF endings (a CRLF
+patch fails `git apply`); `base_commit` is written at the top level of `task.toml`, as the brief asks, and again
+under `[metadata]`, which Harbor preserves.
+
+## 4. Variation strategy
+
+Variation is planned, not hoped for. Each candidate sits on a three-axis grid:
+
+- **subsystem**: types, options, arguments, commands, context, help, termui, testing, completion, utils
+- **change kind**: new param type, validation rule, new attribute, new API, output format, cross-parameter
+  interaction, error behaviour
+- **surface**: command-line parsing, help text, interactive prompt, Python API, test harness, environment
+
+The ideation prompt asks for candidates in different cells and forbids sharing both subsystem and change kind. The
+selector (`stages/select.py`) then picks by max-min distance (axis overlap 50%, text cosine 30%, touched-file
+Jaccard 20%) and refuses any pair that shares two axes, has text cosine above 0.5, or touches mostly the same files
+in the same subsystem. The judges' own counter-example (a "Black Friday" banner vs a "Christmas" banner) is a unit
+test: the second is rejected with its reason. Each run writes `variation.md` with the grid, the pairwise distances and
+every rejected candidate.
+
+## 5. Repeatability
+
+- **Record/replay cassette.** Every model exchange is stored under `runs/<id>/cassette/<sha256>.json`, keyed by the
+  full request. `KK_LLM_MODE=replay` reruns the whole pipeline offline, with no key, and fails loudly on a missing
+  entry rather than calling a model.
+- **Byte-identical packages.** Each task has `manifest.sha256`; packaging the same draft twice gives the same
+  manifest.
+- **Pinned environment.** `python:3.12-slim`, `pytest==9.0.2` (click's own lock file), depth-1 fetch of the exact
+  base commit, the remote removed so a solver sees no future history.
+- **Deterministic selection and mutation.** Both are pure functions with fixed tie-breaks.
+
+## 6. Models and tools (declared, as the rules require)
+
+| Role | Model / tool | Why |
+|---|---|---|
+| Ideation, statement, tests, implementation, fairness judge | `gemini-3-flash-preview` via the Gemini API's OpenAI-compatible endpoint; failover `gemini-3.5-flash-lite`, then `gemini-3.1-flash-lite` | Strongest model the free tier serves (the pro models have no free quota); zero cost. Any OpenAI-compatible endpoint can be swapped in with `KK_LLM_BASE_URL`, `KK_LLM_API_KEY`, `KK_LLM_MODELS` |
+| Validation | Harbor 0.25.0, Docker | The judges' own harness |
+| Building Kaarkhana itself | Claude Code (Claude Opus 5.5) | Coding assistant for the pipeline source; it does not generate the sample tasks |
+
+Transport rules, all in `llm.py`: calls are spaced per model to stay under the free tier's requests per minute; a
+rate-limit 429 makes the call wait for the strong model instead of quietly downgrading; an overload 503 or an
+exhausted daily quota moves the call to the next model; the model that answered is recorded per call. Reasoning
+effort is set per role (`medium` for ideation and implementation, `low` elsewhere), because a thinking model counts
+its hidden reasoning against `max_tokens`: one statement was cut in half after about 15k reasoning tokens.
+
+The fairness judge is a **checklist** judge (a verdict per test and per requirement), not a 0-100 score: in our
+earlier experiments a single numeric LLM score could not separate good repositories from weak ones, while per-item
+verdicts are checkable and give a usable critique.
+
+## 6b. What the development runs taught the factory
+
+Every guard below exists because a development run on click produced a bad task without it. Each fix has a unit test.
+
+| Run | What went wrong | Guard added |
+|---|---|---|
+| dev1 | Statements carry their own code examples; the block extractor stopped at the first inner fence and cut the statement | markdown blocks run to the last bare fence |
+| dev1 | G1 rejected features because a new keyword appeared as an English word inside an error message | novelty search counts Python identifier tokens only, not strings or comments |
+| dev2 | A docstring line was mutated; no test can ever catch that, so the kill rate was understated | tokenise the patched file; never mutate lines without code |
+| dev2 | Strengthening tests after G7 rewrote the whole file and lost good tests | augmentation adds tests only, each one verified (fails at base, passes with patch, fair) |
+| dev3 | The prompt renderer re-scanned inserted source; click's f-strings contain `{{...}}` | single-pass template rendering |
+| dev3 | A statement "thought aloud" inside a requirement ("wait, what should happen? Let's specify ...") and still passed | G2 rejects undecided requirements: questions, second thoughts, "returns X or raises Y" |
+| dev3 | A feature about stdin timeouts cannot be tested deterministically | G1 determinism screen (time, threads, randomness, network) |
+| s1 | The stronger model numbers requirements `1. R1:` or `1. **Label**:` | requirement ids normalised in code |
+| s1 | A judge reply was a bare JSON list and only its first element was parsed | JSON extraction takes the outermost bracket |
+
+## 7. Assumptions
+
+- A task is a new feature or a deliberate behaviour change, never a bug fix, and starts from an untouched release
+  commit at which the whole suite passes (2,434 passing tests at click 8.5.1 with `less` installed for the pager
+  tests).
+- Feature tests live in one new file per task; existing test files are never modified, so pass_to_pass stays the
+  repository's own suite.
+- Tests use only public behaviour from the statement; new names are accessed inside each test so that every test
+  fails individually (not at import) before the feature exists.
+- Click's `stress` marker stays deselected, exactly as the repository's own configuration does.
+
+## 8. Limitations (honest statement)
+
+- Only the click adapter is implemented. The adapter interface (`adapters/base.py`) is what zod (vitest) and
+  jsoncpp (ctest) would implement; they are roadmap, not built.
+- The novelty gate searches identifiers, so it cannot prove that a pure behaviour change is new; G3 (tests must
+  fail at base) is the second line of defence. It is deliberately conservative: a new keyword whose name already
+  appears as any identifier in the source (`replace`, `style`) is rejected, so some genuinely new ideas are lost.
+- The determinism screen is a word list; it can reject a deterministic feature that mentions time in its acceptance
+  rules.
+- The fairness judge is itself a model; its verdicts are evidence, not proof. Its full reasoning is kept per task.
+- Mutation testing mutates only the lines the reference patch adds; it measures test sensitivity to the feature,
+  not to the rest of the codebase.
+- We did not run frontier coding agents against the tasks at scale to calibrate difficulty.

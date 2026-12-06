@@ -1,0 +1,221 @@
+"""One door for every model call: OpenAI-compatible chat, failover, rate guard and a record/replay cassette.
+
+Responsibility: send chat requests, cache each exchange by content hash, replay offline for byte-identical reruns.
+Boundary: no prompt building and no parsing beyond `extract_json`; stages own their prompts.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+GEMINI_OPENAI_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
+# Free tier only. The strongest model that the free tier serves comes first; the lite models take over when it is
+# overloaded (503) or out of quota (429). Measured 2026-12-06: the pro models have no free quota (429).
+DEFAULT_MODELS = ("gemini-3-flash-preview", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite")
+# Spacing per model, from the free tier's requests per minute (preview: 10/min; lite: 15/min).
+MODEL_INTERVAL_S = {"gemini-3-flash-preview": 6.2}
+# Reasoning effort per pipeline role (OpenAI-compatible `reasoning_effort`). Writing code and choosing features get
+# more thought; statements, tests and the checklist judge are bounded so output is never starved of tokens.
+ROLE_EFFORT = {"ideate": "medium", "implement": "medium"}
+
+
+class ReplayMiss(RuntimeError):
+    """Raised in replay mode when a request has no recorded answer."""
+
+
+@dataclass(frozen=True)
+class LLMConfig:
+    base_url: str
+    api_key: str
+    models: tuple[str, ...]  # first is primary, the rest are failovers
+    mode: str  # live | record | replay
+    min_interval_s: float  # per-model spacing; 4.1 s keeps a 15 requests/minute free tier safe
+
+    @staticmethod
+    def from_env() -> LLMConfig:
+        models = os.environ.get("KK_LLM_MODELS", ",".join(DEFAULT_MODELS))
+        return LLMConfig(
+            base_url=os.environ.get("KK_LLM_BASE_URL", GEMINI_OPENAI_URL).rstrip("/"),
+            api_key=os.environ.get("KK_LLM_API_KEY") or os.environ.get("GEMINI_FREE_TIER_KEY", ""),
+            models=tuple(m.strip() for m in models.split(",") if m.strip()),
+            mode=os.environ.get("KK_LLM_MODE", "record"),
+            min_interval_s=float(os.environ.get("KK_LLM_MIN_INTERVAL", "4.1")),
+        )
+
+
+@dataclass
+class Reply:
+    text: str
+    model: str
+    cached: bool
+    seconds: float
+    usage: dict[str, Any]
+
+
+class LLM:
+    """Thread-safe chat client with a cassette at `<cassette_dir>/<sha256>.json`."""
+
+    def __init__(self, config: LLMConfig, cassette_dir: Path) -> None:
+        self.cfg = config
+        self.dir = cassette_dir
+        self.dir.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.Lock()
+        self._last_call: dict[str, float] = {}
+        self._cool_until: dict[str, float] = {}  # model -> time before which it is skipped (after a 429)
+        self._strikes: dict[str, int] = {}  # consecutive 429s; 4 means the daily quota is gone for this run
+        self.calls: list[dict[str, Any]] = []  # provenance log, one row per request
+
+    # -- public -----------------------------------------------------------------------------------
+    def chat(self, role: str, messages: list[dict[str, str]], *, temperature: float = 0.2,
+             max_tokens: int = 32000) -> Reply:
+        """Send one chat request. `role` names the pipeline stage (it also sets the reasoning effort).
+
+        Thinking models count hidden reasoning tokens against `max_tokens`; a 16k cap once cut a statement in half
+        after ~15k reasoning tokens, hence the higher cap and an explicit effort per role."""
+        effort = ROLE_EFFORT.get(role, "low")
+        request = {"models": list(self.cfg.models), "messages": messages, "temperature": temperature,
+                   "max_tokens": max_tokens, "reasoning_effort": effort}
+        key = hashlib.sha256(json.dumps(request, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+        path = self.dir / f"{key}.json"
+        if path.exists() and self.cfg.mode in ("record", "replay"):
+            rec = json.loads(path.read_text(encoding="utf-8"))
+            reply = Reply(rec["text"], rec["model"], True, 0.0, rec.get("usage", {}))
+        elif self.cfg.mode == "replay":
+            raise ReplayMiss(f"no cassette entry {key[:12]} for stage '{role}'")
+        else:
+            reply = self._live(messages, temperature, max_tokens, effort)
+            if self.cfg.mode == "record":
+                rec = {"role": role, "request": request, "text": reply.text, "model": reply.model,
+                       "usage": reply.usage}
+                path.write_text(json.dumps(rec, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
+        with self._lock:
+            self.calls.append({"role": role, "key": key[:16], "model": reply.model, "cached": reply.cached,
+                               "seconds": round(reply.seconds, 2), "usage": reply.usage})
+        return reply
+
+    # -- transport --------------------------------------------------------------------------------
+    def _live(self, messages: list[dict[str, str]], temperature: float, max_tokens: int, effort: str) -> Reply:
+        """Strongest model first. A rate-limit 429 makes the caller WAIT for that model (quality over speed); only
+        an overload (503), a timeout or an exhausted daily quota moves the request to the next model."""
+        if not self.cfg.api_key:
+            raise RuntimeError("no API key: set KK_LLM_API_KEY (or GEMINI_FREE_TIER_KEY), or use KK_LLM_MODE=replay")
+        errors: list[str] = []
+        for sweep in range(2):  # a second sweep over every model after a pause, for short overload spikes
+            if sweep:
+                time.sleep(20.0)
+            for model in self.cfg.models:
+                with self._lock:
+                    cool = self._cool_until.get(model, 0.0) - time.time()
+                    exhausted = self._strikes.get(model, 0) >= 4
+                if cool > 0 and exhausted:
+                    continue
+                if cool > 0:
+                    time.sleep(cool)
+                send_effort = effort
+                for attempt in range(3):
+                    self._pace(model)
+                    t0 = time.time()
+                    try:
+                        data = self._post(model, messages, temperature, max_tokens, send_effort)
+                        text = data["choices"][0]["message"].get("content") or ""
+                        if not text.strip():
+                            raise ValueError("empty completion")
+                        with self._lock:
+                            self._strikes[model] = 0
+                        return Reply(text, model, False, time.time() - t0, data.get("usage", {}))
+                    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, ValueError, KeyError) as exc:
+                        code = getattr(exc, "code", None)
+                        errors.append(f"{model}#{attempt}: {code or type(exc).__name__}")
+                        print(f"[{time.strftime('%H:%M:%S')}]   llm retry {errors[-1]} after {time.time() - t0:.0f}s",
+                              file=sys.stderr, flush=True)
+                        if code == 429:  # rate limit: wait 65 s and retry here; 4 in a row = daily quota gone
+                            with self._lock:
+                                self._strikes[model] = self._strikes.get(model, 0) + 1
+                                exhausted = self._strikes[model] >= 4
+                                self._cool_until[model] = time.time() + (24 * 3600.0 if exhausted else 65.0)
+                            if exhausted:
+                                break
+                            time.sleep(65.0)
+                            continue
+                        if code == 400 and send_effort:
+                            send_effort = ""  # a model without reasoning control: ask again without it
+                            continue
+                        if code in (400, 401, 403, 404):
+                            break  # not retryable on this model
+                        if code == 503 and attempt >= 1:
+                            break  # overloaded: let the next model take it
+                        time.sleep(4.0 * (attempt + 1))
+        raise RuntimeError("all models failed: " + "; ".join(errors[-8:]))
+
+    def _post(self, model: str, messages: list[dict[str, str]], temperature: float, max_tokens: int,
+              effort: str = "") -> dict:
+        payload: dict[str, Any] = {"model": model, "messages": messages, "temperature": temperature,
+                                   "max_tokens": max_tokens}
+        if effort:
+            payload["reasoning_effort"] = effort
+        body = json.dumps(payload).encode()
+        req = urllib.request.Request(f"{self.cfg.base_url}/chat/completions", data=body, method="POST",
+                                     headers={"Authorization": f"Bearer {self.cfg.api_key}",
+                                              "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=300) as resp:  # noqa: S310 - fixed https endpoint
+            return json.loads(resp.read().decode())
+
+    def _pace(self, model: str) -> None:
+        """Space calls per model so the free tier's requests-per-minute limit is never hit."""
+        while True:
+            with self._lock:
+                spacing = max(self.cfg.min_interval_s, MODEL_INTERVAL_S.get(model, 0.0))
+                wait = self._last_call.get(model, 0.0) + spacing - time.time()
+                if wait <= 0:
+                    self._last_call[model] = time.time()
+                    return
+            time.sleep(wait)
+
+
+_FENCE = re.compile(r"```(?:json)?\s*(.*?)```", re.DOTALL)
+
+
+def extract_json(text: str) -> Any:
+    """Parse the first JSON object or array in a model reply (fenced or bare)."""
+    for chunk in [m.group(1) for m in _FENCE.finditer(text)] + [text]:
+        chunk = chunk.strip()
+        pairs = sorted((("{", "}"), ("[", "]")), key=lambda p: (chunk.find(p[0]) == -1, chunk.find(p[0])))
+        for opener, closer in pairs:  # the outermost bracket comes first: a bare list is not its first element
+            start, end = chunk.find(opener), chunk.rfind(closer)
+            if start != -1 and end > start:
+                try:
+                    return json.loads(chunk[start:end + 1])
+                except json.JSONDecodeError:
+                    continue
+    raise ValueError("no JSON found in model reply")
+
+
+def extract_block(text: str, lang: str) -> str:
+    """Return the content of the ```<lang> fenced block, or the whole text if there is none.
+
+    A markdown statement carries its own fenced examples (```python ... ``` and bare ``` output blocks), so a
+    markdown block runs to the LAST bare fence in the reply; a code block runs to the first bare fence.
+    """
+    lines = text.splitlines()
+    start = next((i for i, ln in enumerate(lines) if re.match(rf"^\s*```{re.escape(lang)}\s*$", ln)), None)
+    if start is None:
+        return text.strip() + "\n"
+    closers = [i for i in range(start + 1, len(lines)) if lines[i].strip() == "```"]
+    if not closers:
+        end = len(lines)
+    elif lang in ("markdown", "md"):
+        end = closers[-1]
+    else:
+        end = closers[0]
+    return "\n".join(lines[start + 1:end]).strip() + "\n"

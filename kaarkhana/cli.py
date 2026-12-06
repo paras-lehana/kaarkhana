@@ -1,0 +1,186 @@
+"""Command line: `python -m kaarkhana run|validate|profile`.
+
+Responsibility: wire the stages into one reproducible run and write every artefact under runs/<id>, tasks/ and
+evidence/. Boundary: orchestration only; each stage owns its logic.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import Any
+
+from kaarkhana import models
+from kaarkhana.adapters import get_adapter
+from kaarkhana.factory import Line, build_task
+from kaarkhana.llm import LLM, LLMConfig
+from kaarkhana.models import TaskDraft
+from kaarkhana.report import write_report
+from kaarkhana.repo import RepoMirror
+from kaarkhana.stages.harbor import validate, write_matrix
+from kaarkhana.stages.ideate import ideate, novelty_gate
+from kaarkhana.stages.package import write_task_package
+from kaarkhana.stages.profile import profile_base
+from kaarkhana.stages.select import select
+from kaarkhana.workbench import Workbench, build_image
+
+
+def _dump(path: Path, data: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=1, ensure_ascii=False, default=str) + "\n", encoding="utf-8",
+                    newline="\n")
+
+
+def _harbor_bin(given: str) -> str:
+    """`harbor` on PATH, else the one installed next to this interpreter (a venv run without activation)."""
+    if given and given != "harbor":
+        return given
+    found = shutil.which("harbor") or str(Path(sys.executable).with_name("harbor"))
+    return found
+
+
+def _say(msg: str) -> None:
+    print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
+
+
+def _draft_record(d: TaskDraft) -> dict[str, Any]:
+    return {"task": d.task_name, "status": d.status, "candidate": d.candidate.to_dict(),
+            "gates": {k: g.to_dict() for k, g in d.gates.items()}, "f2p": d.f2p, "instruction": d.instruction_md,
+            "test_path": d.test_path, "test_code": d.test_code, "patch": d.patch, "history": d.history}
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    adapter = get_adapter(args.repo)
+    run_dir, cache = Path(args.runs) / args.run_id, Path(args.cache)
+    llm = LLM(LLMConfig.from_env(), run_dir / "cassette")
+    _say(f"run {args.run_id}: repo {adapter.spec.slug}@{adapter.spec.base_ref} llm mode {llm.cfg.mode}")
+    mirror = RepoMirror(adapter.spec, cache)
+    image = build_image(adapter, cache)
+    _say(f"P0 profile: image {image}")
+    wb = Workbench(adapter, image, run_dir / "work" / "_profile")
+    try:
+        prof = profile_base(wb, runs=args.profile_runs)
+    finally:
+        wb.close()
+    p2p = prof.pop("p2p")
+    _dump(run_dir / "profile.json", prof)
+    _dump(run_dir / "pass_to_pass.json", p2p)
+    _say(f"P0 base: {prof['stable_passing']} stable passing, {len(prof['flaky'])} flaky, "
+         f"{len(prof['failing_at_base'])} failing")
+
+    cands = ideate(llm, adapter, mirror, args.candidates)
+    _dump(run_dir / "candidates.json", [c.to_dict() for c in cands])
+    paths = (adapter.spec.source_dir,)
+    novelty = {c.id: novelty_gate(c, mirror, paths) for c in cands}
+    _dump(run_dir / "novelty.json", {k: g.to_dict() for k, g in novelty.items()})
+    invalid = {k for k, g in novelty.items() if not g.passed}
+    _say(f"P1 ideate: {len(cands)} candidates; G1 novelty rejected {len(invalid)}: {sorted(invalid)}")
+
+    sel = select(cands, args.build, invalid_ids=invalid)
+    _dump(run_dir / "selection.json", sel.to_dict())
+    (run_dir / "variation.md").write_text(sel.to_markdown(), encoding="utf-8", newline="\n")
+    _say(f"P2 select: building {[c.id for c in sel.selected]}")
+
+    models.PROGRESS = _say
+    line = Line(adapter, mirror, llm, image, run_dir / "work", set(p2p))
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        drafts = list(pool.map(lambda c: build_task(line, c), sel.selected))
+    for d in drafts:
+        d.gates = {"G1_novelty": novelty[d.candidate.id], **d.gates}
+        d.p2p = p2p
+        _dump(run_dir / "drafts" / f"{d.slug}.json", _draft_record(d))
+        why = next((h.get("reason", "") for h in reversed(d.history) if h.get("event") in ("rejected", "crashed")), "")
+        _say(f"  {d.task_name}: {d.status} passed={[k for k, g in d.gates.items() if g.passed]}"
+             + (f" why={why[:160]}" if why else ""))
+    shipped = [d for d in drafts if d.status == "passed"][: args.ship]
+
+    out = Path(args.tasks)
+    task_dirs = [write_task_package(d, adapter.spec, adapter, out, evidence={"run_id": args.run_id})
+                 for d in shipped]
+    _say(f"P6 packaged {len(task_dirs)} tasks into {out}")
+    harbor: dict[str, Any] = {}
+    if task_dirs and not args.skip_harbor:
+        try:
+            harbor = validate(task_dirs, run_dir / "jobs", harbor_bin=_harbor_bin(args.harbor),
+                              concurrency=args.workers)
+            write_matrix(harbor, run_dir / "harbor-matrix.md", run_dir / "harbor-matrix.json")
+            _say("G9 harbor: " + ", ".join(f"{k}={'PASS' if v.get('passed') else 'FAIL'}" for k, v in harbor.items()))
+        except (OSError, RuntimeError) as exc:  # the run's other evidence is still written
+            _say(f"G9 harbor: could not run ({type(exc).__name__}: {exc}); validate later with "
+                 f"`python -m kaarkhana validate --tasks {out}`")
+    _dump(run_dir / "llm_calls.json", llm.calls)
+    _dump(run_dir / "summary.json", {
+        "run_id": args.run_id, "repo": adapter.spec.slug, "base_commit": adapter.spec.base_commit,
+        "llm_models": list(llm.cfg.models), "llm_mode": llm.cfg.mode, "llm_calls": len(llm.calls),
+        "llm_cached": sum(1 for c in llm.calls if c["cached"]), "candidates": len(cands),
+        "novelty_rejected": sorted(invalid), "built": [d.task_name for d in drafts],
+        "status": {d.task_name: d.status for d in drafts}, "shipped": [d.task_name for d in shipped],
+        "harbor": {k: {"nop": v.get("nop", {}).get("reward"), "oracle": v.get("oracle", {}).get("reward"),
+                       "passed": v.get("passed")} for k, v in harbor.items()},
+    })
+    report = write_report(run_dir, run_dir / "report.html")
+    _say(f"done: shipped {len(shipped)}/{len(drafts)}; evidence page {report}")
+    return 0
+
+
+def cmd_report(args: argparse.Namespace) -> int:
+    run_dir = Path(args.runs) / args.run_id
+    print(write_report(run_dir, Path(args.out) if args.out else run_dir / "report.html"))
+    return 0
+
+
+def cmd_validate(args: argparse.Namespace) -> int:
+    dirs = sorted(p for p in Path(args.tasks).iterdir() if (p / "task.toml").exists())
+    results = validate(dirs, Path(args.jobs), harbor_bin=_harbor_bin(args.harbor), concurrency=args.workers)
+    write_matrix(results, Path(args.jobs) / "harbor-matrix.md", Path(args.jobs) / "harbor-matrix.json")
+    ok = all(v.get("passed") for v in results.values())
+    _say(("PASS" if ok else "FAIL") + f": {sum(v.get('passed', False) for v in results.values())}/{len(results)}")
+    return 0 if ok else 1
+
+
+def cmd_profile(args: argparse.Namespace) -> int:
+    adapter = get_adapter(args.repo)
+    image = build_image(adapter, Path(args.cache))
+    wb = Workbench(adapter, image, Path(args.runs) / "profile-only" / "work")
+    try:
+        prof = profile_base(wb, runs=args.profile_runs)
+    finally:
+        wb.close()
+    prof.pop("p2p")
+    print(json.dumps(prof, indent=1))
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="kaarkhana", description="Guarded coding-task factory for Harbor")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    run = sub.add_parser("run", help="generate, validate and package tasks")
+    run.add_argument("--repo", default="click")
+    run.add_argument("--run-id", default=time.strftime("run-%Y%m%d-%H%M%S"))
+    run.add_argument("--candidates", type=int, default=12)
+    run.add_argument("--build", type=int, default=7, help="how many selected candidates go down the line")
+    run.add_argument("--ship", type=int, default=5)
+    run.add_argument("--workers", type=int, default=4)
+    run.add_argument("--profile-runs", type=int, default=3)
+    run.add_argument("--skip-harbor", action="store_true")
+    val = sub.add_parser("validate", help="Harbor nop/oracle matrix for packaged tasks")
+    val.add_argument("--jobs", default="runs/validate/jobs")
+    val.add_argument("--workers", type=int, default=4)
+    prof = sub.add_parser("profile", help="base-commit suite profile only")
+    prof.add_argument("--repo", default="click")
+    prof.add_argument("--profile-runs", type=int, default=3)
+    rep = sub.add_parser("report", help="HTML evidence page for a finished run")
+    rep.add_argument("--run-id", required=True)
+    rep.add_argument("--out", default="")
+    for p in (run, val, prof, rep):
+        p.add_argument("--runs", default="runs")
+        p.add_argument("--cache", default="cache")
+        p.add_argument("--tasks", default="tasks")
+        p.add_argument("--harbor", default="harbor")
+    args = ap.parse_args(argv)
+    return {"run": cmd_run, "validate": cmd_validate, "profile": cmd_profile, "report": cmd_report}[args.cmd](args)

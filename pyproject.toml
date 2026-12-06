@@ -1,0 +1,28 @@
+[project]
+name = "kaarkhana"
+version = "0.1.0"
+description = "A guarded coding-task factory: repository + commit in, validated Harbor task packages out"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = []  # the factory itself is standard library only
+
+[project.optional-dependencies]
+validate = ["harbor==0.25.*"]
+dev = ["pytest==9.0.2"]
+
+[project.scripts]
+kaarkhana = "kaarkhana.cli:main"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["kaarkhana*"]
+
+[tool.setuptools.package-data]
+kaarkhana = ["prompts/*.md", "templates/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

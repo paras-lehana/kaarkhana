@@ -1,0 +1,14 @@
+# private working notes, briefs, decks (guide A2)
+docs/
+.env
+*.env
+__pycache__/
+*.pyc
+.venv/
+cache/
+jobs/
+runs/*/work/
+runs/*/cache/
+runs/*/jobs/
+.pytest_cache/
+tools/.remote
