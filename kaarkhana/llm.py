@@ -20,11 +20,17 @@ from pathlib import Path
 from typing import Any
 
 GEMINI_OPENAI_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
-# Free tier only. The strongest model that the free tier serves comes first; the lite models take over when it is
-# overloaded (503) or out of quota (429). Measured 2026-12-06: the pro models have no free quota (429).
-DEFAULT_MODELS = ("gemini-3-flash-preview", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite")
-# Spacing per model, from the free tier's requests per minute (preview: 10/min; lite: 15/min).
-MODEL_INTERVAL_S = {"gemini-3-flash-preview": 6.2}
+# Free tier only. The strongest models the free tier serves come first; the lite models take over when one is
+# overloaded (503) or its daily quota is spent (429 PerDay). Measured 2026-12-06: the pro models have no free quota;
+# gemini-3-flash-preview allows only 20 requests a day; the lite models allow 500 a day each.
+DEFAULT_MODELS = ("gemini-4-hydrogen", "gemini-3.6-flash", "gemini-3-flash-preview", "gemini-3.5-flash-lite",
+                  "gemini-3.1-flash-lite")
+# Roles that run on the high-quota models only, so the strong models' small daily quota goes to writing
+# (ideas, statements, tests, code). The fairness judge answers a checklist, which the lite models do well.
+LIGHT_ROLES = frozenset({"align"})
+LIGHT_MODELS = ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite")
+# Spacing per model, from the free tier's requests per minute (preview models: 10/min; lite: 15/min).
+MODEL_INTERVAL_S = {"gemini-3-flash-preview": 6.2, "gemini-4-hydrogen": 6.2, "gemini-3.6-flash": 6.2}
 # Reasoning effort per pipeline role (OpenAI-compatible `reasoning_effort`). Writing code and choosing features get
 # more thought; statements, tests and the checklist judge are bounded so output is never starved of tokens.
 ROLE_EFFORT = {"ideate": "medium", "implement": "medium"}
@@ -41,17 +47,24 @@ class LLMConfig:
     models: tuple[str, ...]  # first is primary, the rest are failovers
     mode: str  # live | record | replay
     min_interval_s: float  # per-model spacing; 4.1 s keeps a 15 requests/minute free tier safe
+    light_models: tuple[str, ...] = ()  # models for LIGHT_ROLES; empty = the main list
 
     @staticmethod
     def from_env() -> LLMConfig:
-        models = os.environ.get("KK_LLM_MODELS", ",".join(DEFAULT_MODELS))
+        def names(var: str, default: tuple[str, ...]) -> tuple[str, ...]:
+            return tuple(m.strip() for m in os.environ.get(var, ",".join(default)).split(",") if m.strip())
+
         return LLMConfig(
             base_url=os.environ.get("KK_LLM_BASE_URL", GEMINI_OPENAI_URL).rstrip("/"),
             api_key=os.environ.get("KK_LLM_API_KEY") or os.environ.get("GEMINI_FREE_TIER_KEY", ""),
-            models=tuple(m.strip() for m in models.split(",") if m.strip()),
+            models=names("KK_LLM_MODELS", DEFAULT_MODELS),
             mode=os.environ.get("KK_LLM_MODE", "record"),
             min_interval_s=float(os.environ.get("KK_LLM_MIN_INTERVAL", "4.1")),
+            light_models=names("KK_LLM_LIGHT_MODELS", LIGHT_MODELS),
         )
+
+    def models_for(self, role: str) -> tuple[str, ...]:
+        return self.light_models if role in LIGHT_ROLES and self.light_models else self.models
 
 
 @dataclass
@@ -84,7 +97,8 @@ class LLM:
         Thinking models count hidden reasoning tokens against `max_tokens`; a 16k cap once cut a statement in half
         after ~15k reasoning tokens, hence the higher cap and an explicit effort per role."""
         effort = ROLE_EFFORT.get(role, "low")
-        request = {"models": list(self.cfg.models), "messages": messages, "temperature": temperature,
+        models = self.cfg.models_for(role)
+        request = {"models": list(models), "messages": messages, "temperature": temperature,
                    "max_tokens": max_tokens, "reasoning_effort": effort}
         key = hashlib.sha256(json.dumps(request, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
         path = self.dir / f"{key}.json"
@@ -94,7 +108,7 @@ class LLM:
         elif self.cfg.mode == "replay":
             raise ReplayMiss(f"no cassette entry {key[:12]} for stage '{role}'")
         else:
-            reply = self._live(messages, temperature, max_tokens, effort)
+            reply = self._live(models, messages, temperature, max_tokens, effort)
             if self.cfg.mode == "record":
                 rec = {"role": role, "request": request, "text": reply.text, "model": reply.model,
                        "usage": reply.usage}
@@ -105,7 +119,8 @@ class LLM:
         return reply
 
     # -- transport --------------------------------------------------------------------------------
-    def _live(self, messages: list[dict[str, str]], temperature: float, max_tokens: int, effort: str) -> Reply:
+    def _live(self, models: tuple[str, ...], messages: list[dict[str, str]], temperature: float, max_tokens: int,
+              effort: str) -> Reply:
         """Strongest model first. A rate-limit 429 makes the caller WAIT for that model (quality over speed); only
         an overload (503), a timeout or an exhausted daily quota moves the request to the next model."""
         if not self.cfg.api_key:
@@ -114,7 +129,7 @@ class LLM:
         for sweep in range(2):  # a second sweep over every model after a pause, for short overload spikes
             if sweep:
                 time.sleep(20.0)
-            for model in self.cfg.models:
+            for model in models:
                 with self._lock:
                     cool = self._cool_until.get(model, 0.0) - time.time()
                     exhausted = self._strikes.get(model, 0) >= 4
@@ -136,17 +151,20 @@ class LLM:
                         return Reply(text, model, False, time.time() - t0, data.get("usage", {}))
                     except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, ValueError, KeyError) as exc:
                         code = getattr(exc, "code", None)
-                        errors.append(f"{model}#{attempt}: {code or type(exc).__name__}")
+                        daily, wait = quota_kind(_error_body(exc)) if code == 429 else (False, 0.0)
+                        errors.append(f"{model}#{attempt}: {code or type(exc).__name__}"
+                                      + (" daily quota" if daily else ""))
                         print(f"[{time.strftime('%H:%M:%S')}]   llm retry {errors[-1]} after {time.time() - t0:.0f}s",
                               file=sys.stderr, flush=True)
-                        if code == 429:  # rate limit: wait 65 s and retry here; 4 in a row = daily quota gone
+                        if code == 429:  # per-minute limit: wait and retry here; daily quota gone: next model
                             with self._lock:
-                                self._strikes[model] = self._strikes.get(model, 0) + 1
+                                self._strikes[model] = 4 if daily else self._strikes.get(model, 0) + 1
                                 exhausted = self._strikes[model] >= 4
-                                self._cool_until[model] = time.time() + (24 * 3600.0 if exhausted else 65.0)
+                                pause = min(max(wait, 10.0), 90.0) if wait else 65.0
+                                self._cool_until[model] = time.time() + (24 * 3600.0 if exhausted else pause)
                             if exhausted:
                                 break
-                            time.sleep(65.0)
+                            time.sleep(pause)
                             continue
                         if code == 400 and send_effort:
                             send_effort = ""  # a model without reasoning control: ask again without it
@@ -181,6 +199,27 @@ class LLM:
                     self._last_call[model] = time.time()
                     return
             time.sleep(wait)
+
+
+def _error_body(exc: Exception) -> str:
+    try:
+        return exc.read().decode(errors="replace") if hasattr(exc, "read") else ""
+    except (OSError, ValueError):
+        return ""
+
+
+_RETRY_IN = re.compile(r"retry in (?:(\d+)h)?(?:(\d+)m)?(\d+(?:\.\d+)?)s", re.IGNORECASE)
+
+
+def quota_kind(body: str) -> tuple[bool, float]:
+    """Read a 429 body: (is the daily quota gone, seconds the server asks us to wait).
+
+    The free tier answers both limits with 429; only the body tells a per-minute limit (wait a little) from a
+    per-day one (this model is done until midnight Pacific, so move on at once instead of waiting)."""
+    daily = "PerDay" in body or "per day" in body.lower()
+    m = _RETRY_IN.search(body)
+    wait = (int(m.group(1) or 0) * 3600 + int(m.group(2) or 0) * 60 + float(m.group(3))) if m else 0.0
+    return daily, wait
 
 
 _FENCE = re.compile(r"```(?:json)?\s*(.*?)```", re.DOTALL)

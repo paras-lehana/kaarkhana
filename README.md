@@ -23,7 +23,8 @@ critique back to the stage that owns it.
 repo + commit
  P0 profile ......... build the Harbor environment image; run the suite 3x; pass_to_pass = tests passing every time
  P1 ideate .......... the model proposes features on a variation grid (subsystem x change kind x surface)
-  G1 novelty ........ the new identifiers must not exist at base or on upstream main (contamination guard)
+  G1 novelty ........ the new identifiers must not exist at base or on upstream main (contamination guard),
+                      and the feature must be testable without time, threads, randomness or network
  P2 select .......... max-min diversity selection; near-duplicates rejected with a reason
  P3 statement ....... instruction.md with numbered requirements R1..Rn
   G2 statement ...... structured, complete, and leaks neither tests nor solution
@@ -33,8 +34,9 @@ repo + commit
  P5 implement ....... reference patch with a test-feedback loop
   G4 pass ........... every feature test passes with the patch
   G5 no regression .. every pass_to_pass test still passes
-  G6 stability ...... G3-G5 repeated; identical outcomes
-  G7 mutation ....... mutants of the reference patch must be caught by the feature tests
+  G7 mutation ....... mutants of the reference patch must be caught; survivors go back to the test writer,
+                      which may add tests that are kept only if they fail at base, pass with the patch and are fair
+  G6 stability ...... G3-G5 repeated on the final tests; identical outcomes
  P6 package ......... Harbor task directory, LF-only, manifest.sha256
   G9 harbor ......... harbor run -a nop => 0.0 and -a oracle => 1.0
 ```
@@ -50,6 +52,9 @@ export KK_LLM_API_KEY=...                   # any OpenAI-compatible endpoint; de
 python -m kaarkhana run --repo click --run-id my-run
 python -m kaarkhana validate --tasks tasks  # Harbor nop/oracle matrix for the shipped packages
 ```
+
+Every run ends with `runs/<id>/report.html`: one self-contained page with the funnel, a gate matrix, each shipped
+task (statement, tests, patch) and every rejected candidate with the gate and reason that stopped it.
 
 Reproduce the sample run **offline, without any API key**, from its recorded model exchanges:
 

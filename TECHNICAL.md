@@ -119,15 +119,20 @@ every rejected candidate.
 
 | Role | Model / tool | Why |
 |---|---|---|
-| Ideation, statement, tests, implementation, fairness judge | `gemini-3-flash-preview` via the Gemini API's OpenAI-compatible endpoint; failover `gemini-3.5-flash-lite`, then `gemini-3.1-flash-lite` | Strongest model the free tier serves (the pro models have no free quota); zero cost. Any OpenAI-compatible endpoint can be swapped in with `KK_LLM_BASE_URL`, `KK_LLM_API_KEY`, `KK_LLM_MODELS` |
+| Ideation, statement, tests, implementation | `gemini-4-hydrogen`, then `gemini-3.6-flash`, then `gemini-3-flash-preview`, via the Gemini API's OpenAI-compatible endpoint; failover `gemini-3.5-flash-lite`, then `gemini-3.1-flash-lite` | The strongest models the free tier serves (the pro models have no free quota); zero cost |
+| Fairness judge (G8) | `gemini-3.5-flash-lite`, then `gemini-3.1-flash-lite` | A per-item checklist; these models have 500 requests a day each, which keeps the strong models' small quota for writing |
 | Validation | Harbor 0.25.0, Docker | The judges' own harness |
 | Building Kaarkhana itself | Claude Code (Claude Opus 5.5) | Coding assistant for the pipeline source; it does not generate the sample tasks |
 
+Any OpenAI-compatible endpoint can be swapped in with `KK_LLM_BASE_URL`, `KK_LLM_API_KEY`, `KK_LLM_MODELS` and
+`KK_LLM_LIGHT_MODELS`. The model that answered each call is recorded in `runs/<id>/llm_calls.json` and in the cassette,
+so the evidence page shows exactly which model wrote what.
+
 Transport rules, all in `llm.py`: calls are spaced per model to stay under the free tier's requests per minute; a
-rate-limit 429 makes the call wait for the strong model instead of quietly downgrading; an overload 503 or an
-exhausted daily quota moves the call to the next model; the model that answered is recorded per call. Reasoning
-effort is set per role (`medium` for ideation and implementation, `low` elsewhere), because a thinking model counts
-its hidden reasoning against `max_tokens`: one statement was cut in half after about 15k reasoning tokens.
+429 body is read to tell a per-minute limit (wait for the time the server asks, then retry the same model) from a spent
+daily quota (move to the next model at once); an overload 503 also moves the call on. Reasoning effort is set per
+role (`medium` for ideation and implementation, `low` elsewhere), because a thinking model counts its hidden
+reasoning against `max_tokens`: one statement was cut in half after about 15k reasoning tokens.
 
 The fairness judge is a **checklist** judge (a verdict per test and per requirement), not a 0-100 score: in our
 earlier experiments a single numeric LLM score could not separate good repositories from weak ones, while per-item
@@ -148,6 +153,7 @@ Every guard below exists because a development run on click produced a bad task 
 | dev3 | A feature about stdin timeouts cannot be tested deterministically | G1 determinism screen (time, threads, randomness, network) |
 | s1 | The stronger model numbers requirements `1. R1:` or `1. **Label**:` | requirement ids normalised in code |
 | s1 | A judge reply was a bare JSON list and only its first element was parsed | JSON extraction takes the outermost bracket |
+| sample, 1st try | The strong model's free tier turned out to be 20 requests a day; four parallel workers spent it in two minutes and the run carried on with a weaker model | 429 bodies are read (per-minute vs per-day); the judge runs on high-quota models so the strong ones write; the run was stopped and redone |
 
 ## 7. Assumptions
 
