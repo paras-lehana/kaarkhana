@@ -125,7 +125,8 @@ class LLM:
 
     def _replay_index(self) -> dict[str, Path]:
         """Masked request key -> cassette file. Test-runner output that is fed back to the model (pytest's
-        "in 1.23s", memory addresses, temp-dir counters) differs between runs; replay (and a resumed record run) match on everything else."""
+        "in 1.23s", memory addresses, temp-dir counters) differs between runs; replay, and a resumed record run,
+        match on everything else."""
         with self._lock:
             if self._index is None:
                 self._index = {}
