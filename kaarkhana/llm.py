@@ -34,6 +34,8 @@ MODEL_INTERVAL_S = {"gemini-3-flash-preview": 6.2, "gemini-4-hydrogen": 6.2, "ge
 # Reasoning effort per pipeline role (OpenAI-compatible `reasoning_effort`). Writing code and choosing features get
 # more thought; statements, tests and the checklist judge are bounded so output is never starved of tokens.
 ROLE_EFFORT = {"ideate": "medium", "implement": "medium"}
+# A cool-down longer than this is never slept through: the model is skipped until it ends.
+MAX_COOL_WAIT_S = 120.0
 
 
 class ReplayMiss(RuntimeError):
@@ -145,13 +147,11 @@ class LLM:
             if sweep:
                 time.sleep(20.0)
             for model in models:
-                with self._lock:
-                    cool = self._cool_until.get(model, 0.0) - time.time()
-                    exhausted = self._strikes.get(model, 0) >= 4
-                if cool > 0 and exhausted:
+                wait = self._wait_for(model)
+                if wait is None:
                     continue
-                if cool > 0:
-                    time.sleep(cool)
+                if wait > 0:
+                    time.sleep(wait)
                 send_effort = effort
                 for attempt in range(3):
                     self._pace(model)
@@ -190,6 +190,16 @@ class LLM:
                             break  # overloaded: let the next model take it
                         time.sleep(4.0 * (attempt + 1))
         raise RuntimeError("all models failed: " + "; ".join(errors[-8:]))
+
+    def _wait_for(self, model: str) -> float | None:
+        """Seconds to wait before using `model`, or None to skip it. A short cool-down (a per-minute limit) is
+        waited out; a long one (a spent daily quota) means skip, even if a request that was already in flight
+        succeeded afterwards and reset the strike count (that once put every worker to sleep for 24 hours)."""
+        with self._lock:
+            cool = self._cool_until.get(model, 0.0) - time.time()
+        if cool > MAX_COOL_WAIT_S:
+            return None
+        return max(cool, 0.0)
 
     def _post(self, model: str, messages: list[dict[str, str]], temperature: float, max_tokens: int,
               effort: str = "") -> dict:

@@ -49,3 +49,17 @@ def test_replay_matches_a_request_whose_runner_output_changed(tmp_path):
     assert reply.text == "PATCH" and reply.cached
     assert mask_volatile("in 1.23s") == mask_volatile("in 0.98s")
     assert mask_volatile("R1 returns 3") == "R1 returns 3"
+
+
+def test_spent_daily_quota_is_skipped_even_after_a_late_success(tmp_path):
+    import time
+
+    from kaarkhana.llm import LLM
+
+    llm = LLM(LLMConfig("u", "k", ("strong", "lite"), "record", 4.1), tmp_path)
+    llm._cool_until["strong"] = time.time() + 24 * 3600  # daily quota spent
+    llm._strikes["strong"] = 0  # an in-flight request succeeded afterwards
+    assert llm._wait_for("strong") is None
+    llm._cool_until["lite"] = time.time() + 30  # per-minute limit: wait it out
+    assert 0 < llm._wait_for("lite") <= 30
+    assert llm._wait_for("fresh") == 0.0
