@@ -1,0 +1,84 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..cf6a14c 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -68,6 +68,7 @@ from .types import Tuple as Tuple
+ from .types import UNPROCESSED as UNPROCESSED
+ from .types import UUID as UUID
+ from .utils import echo as echo
++from .utils import echo_table as echo_table
+ from .utils import format_filename as format_filename
+ from .utils import get_app_dir as get_app_dir
+ from .utils import open_file as open_file
+diff --git a/src/click/utils.py b/src/click/utils.py
+index 617ff5e..7e37133 100644
+--- a/src/click/utils.py
++++ b/src/click/utils.py
+@@ -334,6 +334,67 @@ def echo(
+     file.flush()
+ 
+ 
++def echo_table(
++    headers: cabc.Sequence[t.Any],
++    rows: cabc.Iterable[cabc.Sequence[t.Any]],
++    file: t.IO[t.Any] | None = None,
++    color: bool | None = None,
++    padding: int = 2,
++) -> None:
++    """Print a table of headers and rows with aligned columns using
++    :func:`echo`.
++
++    Each cell is converted to a string with ``str()``. Column widths are
++    computed from the display width after stripping ANSI escape
++    sequences so styled text aligns with unstyled text.
++
++    :param headers: Sequence of column header values.
++    :param rows: Iterable of row sequences, each matching ``len(headers)``.
++    :param file: The file to write to. Defaults to ``stdout``.
++    :param color: Force showing or hiding colors and other styles.
++    :param padding: Number of spaces between adjacent columns. Must be
++        non-negative.
++
++    .. versionadded:: 8.5.1
++    """
++    if padding < 0:
++        raise ValueError("padding must be non-negative")
++
++    header_cells = [str(cell) for cell in headers]
++    num_cols = len(header_cells)
++    row_cells: list[list[str]] = []
++
++    for row in rows:
++        if len(row) != num_cols:
++            raise ValueError("row length must match headers length")
++        row_cells.append([str(cell) for cell in row])
++
++    if not header_cells and not row_cells:
++        return
++
++    widths = [len(strip_ansi(cell)) for cell in header_cells]
++    for row in row_cells:
++        for i, cell in enumerate(row):
++            widths[i] = max(widths[i], len(strip_ansi(cell)))
++
++    sep = " " * padding
++    last_col = num_cols - 1
++
++    def _format_row(cells: list[str]) -> str:
++        parts: list[str] = []
++        for i, cell in enumerate(cells):
++            if i < last_col:
++                pad = widths[i] - len(strip_ansi(cell))
++                parts.append(f"{cell}{' ' * pad}")
++            else:
++                parts.append(cell)
++        return sep.join(parts)
++
++    echo(_format_row(header_cells), file=file, color=color)
++    for row in row_cells:
++        echo(_format_row(row), file=file, color=color)
++
++
+ def _get_binary_stream(name: t.Literal["stdin", "stdout", "stderr"]) -> t.BinaryIO:
+     """Returns a system stream for byte processing.
+ 

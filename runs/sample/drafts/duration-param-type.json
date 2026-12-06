@@ -1,0 +1,414 @@
+{
+ "task": "click-duration-param-type",
+ "status": "passed",
+ "candidate": {
+  "id": "duration-param-type",
+  "title": "Add Duration parameter type for parsing time spans into timedelta",
+  "summary": "Introduce click.Duration (and click.DURATION) to convert human-readable time span strings such as '10s', '5m', '2h', and '1d' into datetime.timedelta objects. This allows CLI commands accepting time intervals to parse inputs cleanly without manual regex or integer multiplication.",
+  "subsystem": "types",
+  "change_kind": "new_param_type",
+  "surface": "cli_parsing",
+  "public_api": [
+   "click.Duration",
+   "click.DURATION"
+  ],
+  "files_likely": [
+   "src/click/types.py",
+   "src/click/__init__.py"
+  ],
+  "acceptance": [
+   "Duration().convert('10s', None, None) returns datetime.timedelta(seconds=10).",
+   "Duration().convert('1d2h30m5s', None, None) returns datetime.timedelta(days=1, hours=2, minutes=30, seconds=5).",
+   "Invalid strings like '10x' raise BadParameter exception.",
+   "click.DURATION is available as a pre-instantiated singleton instance of Duration."
+  ],
+  "novelty_terms": [
+   "Duration",
+   "DURATION"
+  ],
+  "difficulty": "M"
+ },
+ "gates": {
+  "G1_novelty": {
+   "name": "G1_novelty",
+   "passed": true,
+   "details": {
+    "terms": [
+     "DURATION",
+     "Duration"
+    ],
+    "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+    "hits": {},
+    "nondeterministic": []
+   },
+   "seconds": 0.04
+  },
+  "G2_statement": {
+   "name": "G2_statement",
+   "passed": true,
+   "details": {
+    "requirements": [
+     "R1",
+     "R2",
+     "R3",
+     "R4",
+     "R5",
+     "R6",
+     "R7"
+    ],
+    "words": 324,
+    "problems": []
+   },
+   "seconds": 0.0
+  },
+  "G8_fairness": {
+   "name": "G8_fairness",
+   "passed": true,
+   "details": {
+    "tests": [
+     {
+      "name": "test_duration_type_attributes_and_singleton",
+      "covers": [
+       "R1",
+       "R6"
+      ],
+      "verdict": "aligned",
+      "reason": "Assertions directly verify the class attributes, subclassing relationship, and singleton exposure required by R1 and R6."
+     },
+     {
+      "name": "test_duration_convert_timedelta_instance",
+      "covers": [
+       "R2"
+      ],
+      "verdict": "aligned",
+      "reason": "Directly tests R2 by passing a timedelta instance and asserting it is returned unchanged."
+     },
+     {
+      "name": "test_duration_convert_standard_strings",
+      "covers": [
+       "R3"
+      ],
+      "verdict": "aligned",
+      "reason": "Directly tests parsing of standard duration strings specified in R3."
+     },
+     {
+      "name": "test_duration_convert_out_of_order_and_duplicates",
+      "covers": [
+       "R4"
+      ],
+      "verdict": "aligned",
+      "reason": "Directly tests R4 regarding multiple occurrences and non-standard orderings of units."
+     },
+     {
+      "name": "test_duration_convert_invalid_strings",
+      "covers": [
+       "R5"
+      ],
+      "verdict": "aligned",
+      "reason": "Directly tests R5 for empty strings, whitespace, invalid units, and out-of-scope items explicitly mentioned in the statement/out-of-scope sections."
+     },
+     {
+      "name": "test_convert_type_timedelta",
+      "covers": [
+       "R7"
+      ],
+      "verdict": "aligned",
+      "reason": "Directly tests R7 that click.convert_type(datetime.timedelta) returns click.DURATION."
+     },
+     {
+      "name": "test_duration_cli_command",
+      "covers": [
+       "R3",
+       "R6"
+      ],
+      "verdict": "aligned",
+      "reason": "Tests CLI integration using click.DURATION and valid duration inputs as described in the examples and requirements."
+     },
+     {
+      "name": "test_duration_cli_invalid_input",
+      "covers": [
+       "R5",
+       "R6"
+      ],
+      "verdict": "aligned",
+      "reason": "Tests CLI handling of invalid inputs raising parameter errors as specified in R5 and R6."
+     }
+    ],
+    "uncovered": [],
+    "judge_model": "gemini-3.5-flash-lite"
+   },
+   "seconds": 0.0
+  },
+  "G3_fail_at_base": {
+   "name": "G3_fail_at_base",
+   "passed": true,
+   "details": {
+    "f2p": [
+     "tests/test_kk_duration_param_type.py::test_convert_type_timedelta",
+     "tests/test_kk_duration_param_type.py::test_duration_cli_command",
+     "tests/test_kk_duration_param_type.py::test_duration_cli_invalid_input",
+     "tests/test_kk_duration_param_type.py::test_duration_convert_invalid_strings",
+     "tests/test_kk_duration_param_type.py::test_duration_convert_out_of_order_and_duplicates",
+     "tests/test_kk_duration_param_type.py::test_duration_convert_standard_strings",
+     "tests/test_kk_duration_param_type.py::test_duration_convert_timedelta_instance",
+     "tests/test_kk_duration_param_type.py::test_duration_type_attributes_and_singleton"
+    ],
+    "passing_at_base": [],
+    "collection_errors": [],
+    "critique": ""
+   },
+   "seconds": 1.39
+  },
+  "G4_pass_with_patch": {
+   "name": "G4_pass_with_patch",
+   "passed": true,
+   "details": {
+    "f2p": 8,
+    "rounds": 2
+   },
+   "seconds": 0.0
+  },
+  "G5_no_regression": {
+   "name": "G5_no_regression",
+   "passed": true,
+   "details": {
+    "p2p": 2434
+   },
+   "seconds": 0.0
+  },
+  "G7_mutation": {
+   "name": "G7_mutation",
+   "passed": true,
+   "details": {
+    "total": 12,
+    "killed": 11,
+    "survived": 1,
+    "invalid": 0,
+    "kill_rate": 0.9166666666666666,
+    "results": [
+     {
+      "id": "m01",
+      "operator": "drop_stmt",
+      "file": "src/click/types.py",
+      "line_in_patch": 51,
+      "original": "name = \"duration\"",
+      "mutated": "pass",
+      "outcome": "killed"
+     },
+     {
+      "id": "m02",
+      "operator": "negate_cond",
+      "file": "src/click/types.py",
+      "line_in_patch": 56,
+      "original": "if isinstance(value, timedelta):",
+      "mutated": "if not (isinstance(value, timedelta)):",
+      "outcome": "killed"
+     },
+     {
+      "id": "m03",
+      "operator": "return_none",
+      "file": "src/click/types.py",
+      "line_in_patch": 57,
+      "original": "return value",
+      "mutated": "return None",
+      "outcome": "killed"
+     },
+     {
+      "id": "m04",
+      "operator": "bool_flip",
+      "file": "src/click/types.py",
+      "line_in_patch": 59,
+      "original": "if isinstance(value, str) and re.fullmatch(r\"^([0-9]+[dhms])+$\", value):",
+      "mutated": "if isinstance(value, str) or re.fullmatch(r\"^([0-9]+[dhms])+$\", value):",
+      "outcome": "killed"
+     },
+     {
+      "id": "m05",
+      "operator": "const_tweak",
+      "file": "src/click/types.py",
+      "line_in_patch": 60,
+      "original": "days = hours = minutes = seconds = 0",
+      "mutated": "days = hours = minutes = seconds = 1",
+      "outcome": "killed"
+     },
+     {
+      "id": "m06",
+      "operator": "drop_stmt",
+      "file": "src/click/types.py",
+      "line_in_patch": 63,
+      "original": "amount = int(amount_str)",
+      "mutated": "pass",
+      "outcome": "killed"
+     },
+     {
+      "id": "m07",
+      "operator": "cmp_flip",
+      "file": "src/click/types.py",
+      "line_in_patch": 65,
+      "original": "if unit == \"d\":",
+      "mutated": "if unit != \"d\":",
+      "outcome": "killed"
+     },
+     {
+      "id": "m08",
+      "operator": "cmp_flip",
+      "file": "src/click/types.py",
+      "line_in_patch": 67,
+      "original": "elif unit == \"h\":",
+      "mutated": "elif unit != \"h\":",
+      "outcome": "killed"
+     },
+     {
+      "id": "m09",
+      "operator": "negate_cond",
+      "file": "src/click/types.py",
+      "line_in_patch": 69,
+      "original": "elif unit == \"m\":",
+      "mutated": "elif not (unit == \"m\"):",
+      "outcome": "killed"
+     },
+     {
+      "id": "m10",
+      "operator": "cmp_flip",
+      "file": "src/click/types.py",
+      "line_in_patch": 71,
+      "original": "elif unit == \"s\":",
+      "mutated": "elif unit != \"s\":",
+      "outcome": "killed"
+     },
+     {
+      "id": "m11",
+      "operator": "return_none",
+      "file": "src/click/types.py",
+      "line_in_patch": 84,
+      "original": "return \"Duration\"",
+      "mutated": "return None",
+      "outcome": "survived"
+     },
+     {
+      "id": "m12",
+      "operator": "negate_cond",
+      "file": "src/click/types.py",
+      "line_in_patch": 94,
+      "original": "if guessed is timedelta:",
+      "mutated": "if not (guessed is timedelta):",
+      "outcome": "killed"
+     }
+    ],
+    "skipped_non_code": [],
+    "threshold": 0.6
+   },
+   "seconds": 16.64
+  },
+  "G6_stability": {
+   "name": "G6_stability",
+   "passed": true,
+   "details": {
+    "repeats": [
+     {
+      "base_all_fail": true,
+      "patched_f2p_pass": true,
+      "patched_p2p_pass": true
+     },
+     {
+      "base_all_fail": true,
+      "patched_f2p_pass": true,
+      "patched_p2p_pass": true
+     }
+    ]
+   },
+   "seconds": 35.17
+  }
+ },
+ "f2p": [
+  "tests/test_kk_duration_param_type.py::test_convert_type_timedelta",
+  "tests/test_kk_duration_param_type.py::test_duration_cli_command",
+  "tests/test_kk_duration_param_type.py::test_duration_cli_invalid_input",
+  "tests/test_kk_duration_param_type.py::test_duration_convert_invalid_strings",
+  "tests/test_kk_duration_param_type.py::test_duration_convert_out_of_order_and_duplicates",
+  "tests/test_kk_duration_param_type.py::test_duration_convert_standard_strings",
+  "tests/test_kk_duration_param_type.py::test_duration_convert_timedelta_instance",
+  "tests/test_kk_duration_param_type.py::test_duration_type_attributes_and_singleton"
+ ],
+ "instruction": "# Add Duration parameter type for parsing time spans into timedelta\n\n## Context\nCLI developers often need parameters that accept human-readable duration strings (such as `10s`, `5m`, `2h`, `1d`) and convert them into `datetime.timedelta` objects for easier time interval handling without manually writing regex parsing routines.\n\n## Requirements\nR1. `click.Duration` must subclass `click.ParamType[datetime.timedelta]` with the class attribute `name = \"duration\"`.\nR2. `Duration.convert(value, param, ctx)` must return `value` unchanged if `value` is already an instance of `datetime.timedelta`.\nR3. `Duration.convert(value, param, ctx)` must parse string representations of duration consisting of one or more integer-unit pairs where supported units are `d` (days), `h` (hours), `m` (minutes), and `s` (seconds) (for example, `'10s'`, `'5m'`, `'2h'`, `'1d'`, `'1d2h30m5s'`), and return the corresponding `datetime.timedelta` object.\nR4. `Duration.convert(value, param, ctx)` must allow multiple occurrences or non-standard orderings of units in valid duration strings (for example `'10s5m'` or `'1s2s'`) and sum their total duration into the returned `datetime.timedelta`.\nR5. If `value` is a string that is empty, contains whitespace, contains invalid/unrecognized units, missing numeric amounts, or invalid trailing characters (such as `'10x'`), `Duration.convert` must call `self.fail(f\"'{value}' is not a valid duration.\", param, ctx)` raising a `click.BadParameter` exception.\nR6. `click.DURATION` must be exposed as a pre-instantiated singleton instance of `click.Duration`.\nR7. `click.convert_type(datetime.timedelta)` must return `click.DURATION`.\n\n## Public API\n- `click.Duration` (subclass of `click.ParamType[datetime.timedelta]`, importable from `click` and `click.types`)\n- `click.DURATION` (instance of `click.Duration`, importable from `click` and `click.types`)\n\n## Examples\n```python\nimport datetime\nimport click\n\n# Direct conversion\nduration_type = click.Duration()\ndelta = duration_type.convert(\"1d2h30m5s\", None, None)\nassert delta == datetime.timedelta(days=1, hours=2, minutes=30, seconds=5)\n\n# CLI Command usage\n@click.command()\n@click.option(\"--timeout\", type=click.DURATION, default=\"30s\")\ndef worker(timeout: datetime.timedelta):\n    click.echo(f\"Timeout in seconds: {timeout.total_seconds()}\")\n```\n\n## Out of scope\n- Support for fractional duration units (e.g., `'1.5h'`).\n- Support for negative durations or negative sign prefixes (e.g., `'-10s'`).\n- Support for units larger than days, such as weeks (`w`), months (`M`), or years (`y`).\n\n## Constraints\n- Existing behaviour and existing tests must keep working.\n- No new dependencies.\n",
+ "test_path": "tests/test_kk_duration_param_type.py",
+ "test_code": "import datetime\nimport pytest\nimport click\n\n\n# covers: R1, R6\ndef test_duration_type_attributes_and_singleton():\n    Duration = click.Duration\n    DURATION = click.DURATION\n\n    assert issubclass(Duration, click.ParamType)\n    assert Duration.name == \"duration\"\n    assert isinstance(DURATION, Duration)\n    assert click.types.DURATION is DURATION\n    assert click.types.Duration is Duration\n\n\n# covers: R2\ndef test_duration_convert_timedelta_instance():\n    duration_type = click.Duration()\n    td = datetime.timedelta(days=1, hours=2, minutes=3, seconds=4)\n    result = duration_type.convert(td, None, None)\n    assert result is td\n\n\n# covers: R3\ndef test_duration_convert_standard_strings():\n    duration_type = click.Duration()\n    \n    assert duration_type.convert(\"10s\", None, None) == datetime.timedelta(seconds=10)\n    assert duration_type.convert(\"5m\", None, None) == datetime.timedelta(minutes=5)\n    assert duration_type.convert(\"2h\", None, None) == datetime.timedelta(hours=2)\n    assert duration_type.convert(\"1d\", None, None) == datetime.timedelta(days=1)\n    assert duration_type.convert(\"1d2h30m5s\", None, None) == datetime.timedelta(\n        days=1, hours=2, minutes=30, seconds=5\n    )\n\n\n# covers: R4\ndef test_duration_convert_out_of_order_and_duplicates():\n    duration_type = click.Duration()\n    \n    assert duration_type.convert(\"10s5m\", None, None) == datetime.timedelta(minutes=5, seconds=10)\n    assert duration_type.convert(\"1s2s\", None, None) == datetime.timedelta(seconds=3)\n    assert duration_type.convert(\"1d1d1h\", None, None) == datetime.timedelta(days=2, hours=1)\n\n\n# covers: R5\ndef test_duration_convert_invalid_strings():\n    duration_type = click.Duration()\n    invalid_inputs = [\"\", \"   \", \"10x\", \"5m 2s\", \"m\", \"10\", \"1.5h\", \"-10s\", \"1w\"]\n\n    for invalid in invalid_inputs:\n        with pytest.raises(click.BadParameter) as exc_info:\n            duration_type.convert(invalid, None, None)\n        assert f\"'{invalid}' is not a valid duration.\" in str(exc_info.value)\n\n\n# covers: R7\ndef test_convert_type_timedelta():\n    param_type = click.convert_type(datetime.timedelta)\n    assert param_type is click.DURATION\n\n\n# covers: R3, R6\ndef test_duration_cli_command(runner):\n    @click.command()\n    @click.option(\"--timeout\", type=click.DURATION, default=\"30s\")\n    def cli(timeout):\n        assert isinstance(timeout, datetime.timedelta)\n        click.echo(f\"Timeout: {int(timeout.total_seconds())}s\")\n\n    result = runner.invoke(cli, [\"--timeout\", \"1h30m\"])\n    assert result.exit_code == 0\n    assert \"Timeout: 5400s\" in result.output\n\n    result_default = runner.invoke(cli, [])\n    assert result_default.exit_code == 0\n    assert \"Timeout: 30s\" in result_default.output\n\n\n# covers: R5, R6\ndef test_duration_cli_invalid_input(runner):\n    @click.command()\n    @click.option(\"--timeout\", type=click.DURATION)\n    def cli(timeout):\n        pass\n\n    result = runner.invoke(cli, [\"--timeout\", \"invalid\"])\n    assert result.exit_code != 0\n    assert \"'invalid' is not a valid duration.\" in result.output\n",
+ "patch": "diff --git a/src/click/__init__.py b/src/click/__init__.py\nindex a34ab02..d06cd2b 100644\n--- a/src/click/__init__.py\n+++ b/src/click/__init__.py\n@@ -56,6 +56,8 @@ from .termui import unstyle as unstyle\n from .types import BOOL as BOOL\n from .types import Choice as Choice\n from .types import DateTime as DateTime\n+from .types import DURATION as DURATION\n+from .types import Duration as Duration\n from .types import File as File\n from .types import FLOAT as FLOAT\n from .types import FloatRange as FloatRange\n@@ -67,6 +69,7 @@ from .types import STRING as STRING\n from .types import Tuple as Tuple\n from .types import UNPROCESSED as UNPROCESSED\n from .types import UUID as UUID\n+from .types import convert_type as convert_type\n from .utils import echo as echo\n from .utils import format_filename as format_filename\n from .utils import get_app_dir as get_app_dir\ndiff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..9c63e75 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -4,11 +4,13 @@ import abc\n import collections.abc as cabc\n import enum\n import os\n+import re\n import stat\n import sys\n import typing as t\n import uuid\n from datetime import datetime\n+from datetime import timedelta\n from gettext import gettext as _\n from gettext import ngettext\n \n@@ -590,6 +592,49 @@ class DateTime(ParamType[datetime]):\n         return \"DateTime\"\n \n \n+class Duration(ParamType[timedelta]):\n+    \"\"\"The Duration type converts duration strings into ``timedelta`` objects.\n+\n+    Supported units are ``d`` (days), ``h`` (hours), ``m`` (minutes), and\n+    ``s`` (seconds).\n+    \"\"\"\n+\n+    name = \"duration\"\n+\n+    def convert(\n+        self, value: t.Any, param: Parameter | None, ctx: Context | None\n+    ) -> timedelta:\n+        if isinstance(value, timedelta):\n+            return value\n+\n+        if isinstance(value, str) and re.fullmatch(r\"^([0-9]+[dhms])+$\", value):\n+            days = hours = minutes = seconds = 0\n+\n+            for amount_str, unit in re.findall(r\"([0-9]+)([dhms])\", value):\n+                amount = int(amount_str)\n+\n+                if unit == \"d\":\n+                    days += amount\n+                elif unit == \"h\":\n+                    hours += amount\n+                elif unit == \"m\":\n+                    minutes += amount\n+                elif unit == \"s\":\n+                    seconds += amount\n+\n+            try:\n+                return timedelta(\n+                    days=days, hours=hours, minutes=minutes, seconds=seconds\n+                )\n+            except (ValueError, OverflowError):\n+                pass\n+\n+        self.fail(f\"'{value}' is not a valid duration.\", param, ctx)\n+\n+    def __repr__(self) -> str:\n+        return \"Duration\"\n+\n+\n class _NumberParamTypeBase(\n     ParamType[_ValueT_co], t.Generic[_ValueT_contra, _ValueT_co]\n ):\n@@ -1381,6 +1426,9 @@ def convert_type(\n     if guessed is bool:\n         return BOOL\n \n+    if guessed is timedelta:\n+        return DURATION\n+\n     if is_guessed:\n         return STRING\n \n@@ -1429,6 +1477,9 @@ BOOL: t.Final[BoolParamType] = BoolParamType()\n #: A UUID parameter.\n UUID: t.Final[UUIDParameterType] = UUIDParameterType()\n \n+#: A Duration parameter.\n+DURATION: t.Final[Duration] = Duration()\n+\n \n class OptionHelpExtra(t.TypedDict, total=False):\n     envvars: tuple[str, ...]\n",
+ "history": [
+  {
+   "stage": "statement",
+   "event": "draft",
+   "attempt": 1,
+   "passed": true,
+   "problems": []
+  },
+  {
+   "stage": "tests",
+   "event": "fairness",
+   "attempt": 1,
+   "passed": true,
+   "critique": ""
+  },
+  {
+   "stage": "tests",
+   "event": "fail_at_base",
+   "attempt": 1,
+   "f2p": [
+    "tests/test_kk_duration_param_type.py::test_convert_type_timedelta",
+    "tests/test_kk_duration_param_type.py::test_duration_cli_command",
+    "tests/test_kk_duration_param_type.py::test_duration_cli_invalid_input",
+    "tests/test_kk_duration_param_type.py::test_duration_convert_invalid_strings",
+    "tests/test_kk_duration_param_type.py::test_duration_convert_out_of_order_and_duplicates",
+    "tests/test_kk_duration_param_type.py::test_duration_convert_standard_strings",
+    "tests/test_kk_duration_param_type.py::test_duration_convert_timedelta_instance",
+    "tests/test_kk_duration_param_type.py::test_duration_type_attributes_and_singleton"
+   ],
+   "passing_at_base": [],
+   "collection_errors": [],
+   "critique": ""
+  },
+  {
+   "stage": "implement",
+   "event": "result",
+   "attempt": 1,
+   "passed": true,
+   "rounds": 2,
+   "failing": [],
+   "log": [
+    {
+     "round": 1,
+     "model": "gemini-3.6-flash",
+     "edits": 5,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_duration_param_type.py::test_convert_type_timedelta"
+     ]
+    },
+    {
+     "round": 2,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 1,
+     "apply_problems": [],
+     "f2p_failing": [],
+     "p2p_broken": []
+    }
+   ]
+  },
+  {
+   "stage": "mutation",
+   "event": "report",
+   "attempt": 1,
+   "kill_rate": 0.9166666666666666,
+   "killed": 11,
+   "survived": 1,
+   "invalid": 0,
+   "skipped_non_code": 0
+  },
+  {
+   "stage": "factory",
+   "event": "done",
+   "status": "passed",
+   "seconds": 75.5
+  }
+ ]
+}

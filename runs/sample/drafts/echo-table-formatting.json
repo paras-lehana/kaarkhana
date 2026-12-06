@@ -1,0 +1,405 @@
+{
+ "task": "click-echo-table-formatting",
+ "status": "passed",
+ "candidate": {
+  "id": "echo-table-formatting",
+  "title": "Add echo_table utility function for aligned tabular output",
+  "summary": "Add a click.echo_table(headers, rows) utility function to format and print tabular data with automatically calculated column widths to terminal or file streams.",
+  "subsystem": "utils",
+  "change_kind": "new_api",
+  "surface": "python_api",
+  "public_api": [
+   "click.echo_table"
+  ],
+  "files_likely": [
+   "src/click/utils.py",
+   "src/click/__init__.py"
+  ],
+  "acceptance": [
+   "echo_table(['Name', 'Age'], [['Alice', '30'], ['Bob', '25']]) prints properly aligned tabular output.",
+   "Supports file, color, and padding parameters.",
+   "ANSI escape sequences in cells are excluded from column width calculations."
+  ],
+  "novelty_terms": [
+   "echo_table"
+  ],
+  "difficulty": "M"
+ },
+ "gates": {
+  "G1_novelty": {
+   "name": "G1_novelty",
+   "passed": true,
+   "details": {
+    "terms": [
+     "echo_table"
+    ],
+    "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+    "hits": {},
+    "nondeterministic": []
+   },
+   "seconds": 0.02
+  },
+  "G2_statement": {
+   "name": "G2_statement",
+   "passed": true,
+   "details": {
+    "requirements": [
+     "R1",
+     "R2",
+     "R3",
+     "R4",
+     "R5",
+     "R6",
+     "R7"
+    ],
+    "words": 362,
+    "problems": []
+   },
+   "seconds": 0.0
+  },
+  "G8_fairness": {
+   "name": "G8_fairness",
+   "passed": true,
+   "details": {
+    "tests": [
+     {
+      "name": "test_echo_table_basic",
+      "covers": [
+       "R1",
+       "R3"
+      ],
+      "verdict": "aligned",
+      "reason": "All assertions follow directly from the requirements for basic table formatting and echo output."
+     },
+     {
+      "name": "test_echo_table_padding_and_no_trailing_spaces",
+      "covers": [
+       "R1",
+       "R3"
+      ],
+      "verdict": "aligned",
+      "reason": "Verifies padding, no trailing spaces, and zero padding behavior specified in R1 and R3."
+     },
+     {
+      "name": "test_echo_table_ansi_alignment",
+      "covers": [
+       "R2",
+       "R3"
+      ],
+      "verdict": "aligned",
+      "reason": "Tests ANSI escape stripping for width calculation and proper alignment as required by R2 and R3."
+     },
+     {
+      "name": "test_echo_table_rows_iterable",
+      "covers": [
+       "R1"
+      ],
+      "verdict": "aligned",
+      "rows": [
+       "R1"
+      ],
+      "reason": "Ensures rows can be passed as a generic iterable (generator) as per the API spec and R1."
+     },
+     {
+      "name": "test_echo_table_empty_rows",
+      "covers": [
+       "R3",
+       "R4"
+      ],
+      "verdict": "aligned",
+      "reason": "Verifies that empty rows with non-empty headers prints only the headers row per R4."
+     },
+     {
+      "name": "test_echo_table_empty_headers_and_rows",
+      "covers": [
+       "R5"
+      ],
+      "verdict": "aligned",
+      "reason": "Verifies that empty headers and rows print nothing per R5."
+     },
+     {
+      "name": "test_echo_table_negative_padding",
+      "covers": [
+       "R6"
+      ],
+      "verdict": "aligned",
+      "reason": "Verifies ValueError and message when padding is less than 0 per R6."
+     },
+     {
+      "name": "test_echo_table_row_length_mismatch",
+      "covers": [
+       "R7"
+      ],
+      "verdict": "aligned",
+      "reason": "Verifies ValueError and message when row length does not match headers per R7."
+     }
+    ],
+    "uncovered": [],
+    "judge_model": "gemini-3.5-flash-lite"
+   },
+   "seconds": 0.0
+  },
+  "G3_fail_at_base": {
+   "name": "G3_fail_at_base",
+   "passed": true,
+   "details": {
+    "f2p": [
+     "tests/test_kk_echo_table_formatting.py::test_echo_table_ansi_alignment",
+     "tests/test_kk_echo_table_formatting.py::test_echo_table_basic",
+     "tests/test_kk_echo_table_formatting.py::test_echo_table_empty_headers_and_rows",
+     "tests/test_kk_echo_table_formatting.py::test_echo_table_empty_rows",
+     "tests/test_kk_echo_table_formatting.py::test_echo_table_negative_padding",
+     "tests/test_kk_echo_table_formatting.py::test_echo_table_padding_and_no_trailing_spaces",
+     "tests/test_kk_echo_table_formatting.py::test_echo_table_row_length_mismatch",
+     "tests/test_kk_echo_table_formatting.py::test_echo_table_rows_iterable"
+    ],
+    "passing_at_base": [],
+    "collection_errors": [],
+    "critique": ""
+   },
+   "seconds": 2.53
+  },
+  "G4_pass_with_patch": {
+   "name": "G4_pass_with_patch",
+   "passed": true,
+   "details": {
+    "f2p": 8,
+    "rounds": 1
+   },
+   "seconds": 0.0
+  },
+  "G5_no_regression": {
+   "name": "G5_no_regression",
+   "passed": true,
+   "details": {
+    "p2p": 2434
+   },
+   "seconds": 0.0
+  },
+  "G7_mutation": {
+   "name": "G7_mutation",
+   "passed": true,
+   "details": {
+    "total": 12,
+    "killed": 12,
+    "survived": 0,
+    "invalid": 0,
+    "kill_rate": 1.0,
+    "results": [
+     {
+      "id": "m01",
+      "operator": "cmp_flip",
+      "file": "src/click/utils.py",
+      "line_in_patch": 44,
+      "original": "if padding < 0:",
+      "mutated": "if padding <= 0:",
+      "outcome": "killed"
+     },
+     {
+      "id": "m02",
+      "operator": "negate_cond",
+      "file": "src/click/utils.py",
+      "line_in_patch": 44,
+      "original": "if padding < 0:",
+      "mutated": "if not (padding < 0):",
+      "outcome": "killed"
+     },
+     {
+      "id": "m03",
+      "operator": "const_tweak",
+      "file": "src/click/utils.py",
+      "line_in_patch": 44,
+      "original": "if padding < 0:",
+      "mutated": "if padding < 1:",
+      "outcome": "killed"
+     },
+     {
+      "id": "m04",
+      "operator": "drop_raise",
+      "file": "src/click/utils.py",
+      "line_in_patch": 45,
+      "original": "raise ValueError(\"padding must be non-negative\")",
+      "mutated": "pass",
+      "outcome": "killed"
+     },
+     {
+      "id": "m05",
+      "operator": "drop_stmt",
+      "file": "src/click/utils.py",
+      "line_in_patch": 47,
+      "original": "header_cells = [str(cell) for cell in headers]",
+      "mutated": "pass",
+      "outcome": "killed"
+     },
+     {
+      "id": "m06",
+      "operator": "negate_cond",
+      "file": "src/click/utils.py",
+      "line_in_patch": 52,
+      "original": "if len(row) != num_cols:",
+      "mutated": "if not (len(row) != num_cols):",
+      "outcome": "killed"
+     },
+     {
+      "id": "m07",
+      "operator": "drop_raise",
+      "file": "src/click/utils.py",
+      "line_in_patch": 53,
+      "original": "raise ValueError(\"row length must match headers length\")",
+      "mutated": "pass",
+      "outcome": "killed"
+     },
+     {
+      "id": "m08",
+      "operator": "bool_flip",
+      "file": "src/click/utils.py",
+      "line_in_patch": 56,
+      "original": "if not header_cells and not row_cells:",
+      "mutated": "if not header_cells or not row_cells:",
+      "outcome": "killed"
+     },
+     {
+      "id": "m09",
+      "operator": "arith_flip",
+      "file": "src/click/utils.py",
+      "line_in_patch": 64,
+      "original": "sep = \" \" * padding",
+      "mutated": "sep = \" \" / padding",
+      "outcome": "killed"
+     },
+     {
+      "id": "m10",
+      "operator": "const_tweak",
+      "file": "src/click/utils.py",
+      "line_in_patch": 65,
+      "original": "last_col = num_cols - 1",
+      "mutated": "last_col = num_cols - 2",
+      "outcome": "killed"
+     },
+     {
+      "id": "m11",
+      "operator": "cmp_flip",
+      "file": "src/click/utils.py",
+      "line_in_patch": 70,
+      "original": "if i < last_col:",
+      "mutated": "if i <= last_col:",
+      "outcome": "killed"
+     },
+     {
+      "id": "m12",
+      "operator": "return_none",
+      "file": "src/click/utils.py",
+      "line_in_patch": 75,
+      "original": "return sep.join(parts)",
+      "mutated": "return None",
+      "outcome": "killed"
+     }
+    ],
+    "skipped_non_code": [],
+    "threshold": 0.6
+   },
+   "seconds": 17.98
+  },
+  "G6_stability": {
+   "name": "G6_stability",
+   "passed": true,
+   "details": {
+    "repeats": [
+     {
+      "base_all_fail": true,
+      "patched_f2p_pass": true,
+      "patched_p2p_pass": true
+     },
+     {
+      "base_all_fail": true,
+      "patched_f2p_pass": true,
+      "patched_p2p_pass": true
+     }
+    ]
+   },
+   "seconds": 35.17
+  }
+ },
+ "f2p": [
+  "tests/test_kk_echo_table_formatting.py::test_echo_table_ansi_alignment",
+  "tests/test_kk_echo_table_formatting.py::test_echo_table_basic",
+  "tests/test_kk_echo_table_formatting.py::test_echo_table_empty_headers_and_rows",
+  "tests/test_kk_echo_table_formatting.py::test_echo_table_empty_rows",
+  "tests/test_kk_echo_table_formatting.py::test_echo_table_negative_padding",
+  "tests/test_kk_echo_table_formatting.py::test_echo_table_padding_and_no_trailing_spaces",
+  "tests/test_kk_echo_table_formatting.py::test_echo_table_row_length_mismatch",
+  "tests/test_kk_echo_table_formatting.py::test_echo_table_rows_iterable"
+ ],
+ "instruction": "# Add echo_table utility function for aligned tabular output\n\n## Context\nCLI applications built with Click often need to display structured data such as lists of records, status summaries, or configuration values in a clean, readable table. Currently, developers must manually calculate column widths, pad cells, and handle ANSI color codes when printing tables. Adding `click.echo_table` provides a built-in utility for aligned tabular output that integrates with Click's stream and color handling.\n\n## Requirements\nR1. Calling `click.echo_table(headers, rows, file=None, color=None, padding=2)` converts each cell in `headers` and `rows` to a string using `str(cell)`, calculates each column's width as the maximum display width across the header and all rows, and prints the header row followed by each data row using `click.echo(..., file=file, color=color)`.\nR2. Column display width is calculated after stripping ANSI escape sequences from each cell so that styled text aligns visually with unstyled text.\nR3. Each row is formatted by left-aligning every cell to its column width, joining adjacent columns with `\" \" * padding`, and omitting trailing spaces after the final column.\nR4. When `rows` is empty and `headers` is non-empty, `click.echo_table` prints only the formatted `headers` row.\nR5. When `headers` is empty and `rows` is empty, `click.echo_table` prints nothing.\nR6. If `padding` is less than `0`, `click.echo_table` raises `ValueError` with the message `\"padding must be non-negative\"`.\nR7. If any row in `rows` has a length different from `len(headers)`, `click.echo_table` raises `ValueError` with the message `\"row length must match headers length\"`.\n\n## Public API\n- `click.echo_table(headers: Sequence[Any], rows: Iterable[Sequence[Any]], file: IO[Any] | None = None, color: bool | None = None, padding: int = 2) -> None`, exported from `click` (`click/__init__.py`).\n\n## Examples\n```python\nimport click\n\nclick.echo_table([\"Name\", \"Age\"], [[\"Alice\", \"30\"], [\"Bob\", \"25\"]])\n```\nOutput:\n```text\nName   Age\nAlice  30\nBob    25\n```\n\n```python\nimport io\nimport click\n\nbuf = io.StringIO()\nclick.echo_table(\n    [\"Item\", \"Status\"],\n    [[click.style(\"db\", fg=\"green\"), \"ok\"], [\"cache\", \"down\"]],\n    file=buf,\n    color=False,\n    padding=4,\n)\n```\n`buf.getvalue()` is:\n```text\nItem     Status\ndb       ok\ncache    down\n```\n\n## Out of scope\n- Border characters, header separator lines, right/center alignment, or column-specific alignment options.\n- Modifying `click.echo`, `click.secho`, or `click.HelpFormatter`.\n\n## Constraints\n- Existing behaviour and existing tests must keep working.\n- No new dependencies.\n",
+ "test_path": "tests/test_kk_echo_table_formatting.py",
+ "test_code": "import io\n\nimport pytest\n\nimport click\n\n\n# covers: R1, R3\ndef test_echo_table_basic(runner):\n    buf = io.StringIO()\n    click.echo_table(\n        [\"Name\", \"Age\"],\n        [[\"Alice\", 30], [\"Bob\", 25]],\n        file=buf,\n    )\n    assert buf.getvalue() == \"Name   Age\\nAlice  30\\nBob    25\\n\"\n\n    @click.command()\n    def cli():\n        click.echo_table([\"Key\", \"Val\"], [[\"a\", 1], [\"longer\", None]])\n\n    result = runner.invoke(cli)\n    assert result.exit_code == 0\n    assert result.output == \"Key     Val\\na       1\\nlonger  None\\n\"\n\n\n# covers: R1, R3\ndef test_echo_table_padding_and_no_trailing_spaces():\n    buf = io.StringIO()\n    click.echo_table(\n        [\"Item\", \"Status\"],\n        [[\"db\", \"ok\"], [\"cache\", \"down\"]],\n        file=buf,\n        padding=4,\n    )\n    lines = buf.getvalue().splitlines()\n    assert lines == [\n        \"Item     Status\",\n        \"db       ok\",\n        \"cache    down\",\n    ]\n    for line in lines:\n        assert line == line.rstrip(\" \")\n\n    buf_zero = io.StringIO()\n    click.echo_table([\"A\", \"B\"], [[\"1\", \"2\"]], file=buf_zero, padding=0)\n    assert buf_zero.getvalue() == \"AB\\n12\\n\"\n\n\n# covers: R2, R3\ndef test_echo_table_ansi_alignment():\n    styled_db = click.style(\"db\", fg=\"green\")\n    styled_header = click.style(\"Item\", bold=True)\n\n    buf_color = io.StringIO()\n    click.echo_table(\n        [styled_header, \"Status\"],\n        [[styled_db, \"ok\"], [\"cache\", \"down\"]],\n        file=buf_color,\n        color=True,\n        padding=4,\n    )\n    assert buf_color.getvalue() == (\n        f\"{styled_header}     Status\\n\"\n        f\"{styled_db}       ok\\n\"\n        \"cache    down\\n\"\n    )\n\n    buf_no_color = io.StringIO()\n    click.echo_table(\n        [styled_header, \"Status\"],\n        [[styled_db, \"ok\"], [\"cache\", \"down\"]],\n        file=buf_no_color,\n        color=False,\n        padding=4,\n    )\n    assert buf_no_color.getvalue() == (\n        \"Item     Status\\n\"\n        \"db       ok\\n\"\n        \"cache    down\\n\"\n    )\n\n\n# covers: R1\ndef test_echo_table_rows_iterable():\n    buf = io.StringIO()\n    rows = (pair for pair in [(\"x\", 10), (\"yy\", 2)])\n    click.echo_table([\"K\", \"V\"], rows, file=buf)\n    assert buf.getvalue() == \"K   V\\nx   10\\nyy  2\\n\"\n\n\n# covers: R3, R4\ndef test_echo_table_empty_rows():\n    buf = io.StringIO()\n    click.echo_table([\"ColA\", \"ColB\"], [], file=buf)\n    assert buf.getvalue() == \"ColA  ColB\\n\"\n\n\n# covers: R5\ndef test_echo_table_empty_headers_and_rows():\n    buf = io.StringIO()\n    click.echo_table([], [], file=buf)\n    assert buf.getvalue() == \"\"\n\n\n# covers: R6\ndef test_echo_table_negative_padding():\n    buf = io.StringIO()\n    with pytest.raises(ValueError) as exc_info:\n        click.echo_table([\"A\"], [[\"1\"]], file=buf, padding=-1)\n    assert \"padding must be non-negative\" in str(exc_info.value)\n\n\n# covers: R7\ndef test_echo_table_row_length_mismatch():\n    buf = io.StringIO()\n    with pytest.raises(ValueError) as exc_short:\n        click.echo_table([\"A\", \"B\"], [[\"1\"]], file=buf)\n    assert \"row length must match headers length\" in str(exc_short.value)\n\n    with pytest.raises(ValueError) as exc_long:\n        click.echo_table([\"A\", \"B\"], [[\"1\", \"2\", \"3\"]], file=buf)\n    assert \"row length must match headers length\" in str(exc_long.value)\n",
+ "patch": "diff --git a/src/click/__init__.py b/src/click/__init__.py\nindex a34ab02..cf6a14c 100644\n--- a/src/click/__init__.py\n+++ b/src/click/__init__.py\n@@ -68,6 +68,7 @@ from .types import Tuple as Tuple\n from .types import UNPROCESSED as UNPROCESSED\n from .types import UUID as UUID\n from .utils import echo as echo\n+from .utils import echo_table as echo_table\n from .utils import format_filename as format_filename\n from .utils import get_app_dir as get_app_dir\n from .utils import open_file as open_file\ndiff --git a/src/click/utils.py b/src/click/utils.py\nindex 617ff5e..7e37133 100644\n--- a/src/click/utils.py\n+++ b/src/click/utils.py\n@@ -334,6 +334,67 @@ def echo(\n     file.flush()\n \n \n+def echo_table(\n+    headers: cabc.Sequence[t.Any],\n+    rows: cabc.Iterable[cabc.Sequence[t.Any]],\n+    file: t.IO[t.Any] | None = None,\n+    color: bool | None = None,\n+    padding: int = 2,\n+) -> None:\n+    \"\"\"Print a table of headers and rows with aligned columns using\n+    :func:`echo`.\n+\n+    Each cell is converted to a string with ``str()``. Column widths are\n+    computed from the display width after stripping ANSI escape\n+    sequences so styled text aligns with unstyled text.\n+\n+    :param headers: Sequence of column header values.\n+    :param rows: Iterable of row sequences, each matching ``len(headers)``.\n+    :param file: The file to write to. Defaults to ``stdout``.\n+    :param color: Force showing or hiding colors and other styles.\n+    :param padding: Number of spaces between adjacent columns. Must be\n+        non-negative.\n+\n+    .. versionadded:: 8.5.1\n+    \"\"\"\n+    if padding < 0:\n+        raise ValueError(\"padding must be non-negative\")\n+\n+    header_cells = [str(cell) for cell in headers]\n+    num_cols = len(header_cells)\n+    row_cells: list[list[str]] = []\n+\n+    for row in rows:\n+        if len(row) != num_cols:\n+            raise ValueError(\"row length must match headers length\")\n+        row_cells.append([str(cell) for cell in row])\n+\n+    if not header_cells and not row_cells:\n+        return\n+\n+    widths = [len(strip_ansi(cell)) for cell in header_cells]\n+    for row in row_cells:\n+        for i, cell in enumerate(row):\n+            widths[i] = max(widths[i], len(strip_ansi(cell)))\n+\n+    sep = \" \" * padding\n+    last_col = num_cols - 1\n+\n+    def _format_row(cells: list[str]) -> str:\n+        parts: list[str] = []\n+        for i, cell in enumerate(cells):\n+            if i < last_col:\n+                pad = widths[i] - len(strip_ansi(cell))\n+                parts.append(f\"{cell}{' ' * pad}\")\n+            else:\n+                parts.append(cell)\n+        return sep.join(parts)\n+\n+    echo(_format_row(header_cells), file=file, color=color)\n+    for row in row_cells:\n+        echo(_format_row(row), file=file, color=color)\n+\n+\n def _get_binary_stream(name: t.Literal[\"stdin\", \"stdout\", \"stderr\"]) -> t.BinaryIO:\n     \"\"\"Returns a system stream for byte processing.\n \n",
+ "history": [
+  {
+   "stage": "statement",
+   "event": "draft",
+   "attempt": 1,
+   "passed": true,
+   "problems": []
+  },
+  {
+   "stage": "tests",
+   "event": "fairness",
+   "attempt": 1,
+   "passed": true,
+   "critique": ""
+  },
+  {
+   "stage": "tests",
+   "event": "fail_at_base",
+   "attempt": 1,
+   "f2p": [
+    "tests/test_kk_echo_table_formatting.py::test_echo_table_ansi_alignment",
+    "tests/test_kk_echo_table_formatting.py::test_echo_table_basic",
+    "tests/test_kk_echo_table_formatting.py::test_echo_table_empty_headers_and_rows",
+    "tests/test_kk_echo_table_formatting.py::test_echo_table_empty_rows",
+    "tests/test_kk_echo_table_formatting.py::test_echo_table_negative_padding",
+    "tests/test_kk_echo_table_formatting.py::test_echo_table_padding_and_no_trailing_spaces",
+    "tests/test_kk_echo_table_formatting.py::test_echo_table_row_length_mismatch",
+    "tests/test_kk_echo_table_formatting.py::test_echo_table_rows_iterable"
+   ],
+   "passing_at_base": [],
+   "collection_errors": [],
+   "critique": ""
+  },
+  {
+   "stage": "implement",
+   "event": "result",
+   "attempt": 1,
+   "passed": true,
+   "rounds": 1,
+   "failing": [],
+   "log": [
+    {
+     "round": 1,
+     "model": "gemini-4-hydrogen",
+     "edits": 2,
+     "apply_problems": [],
+     "f2p_failing": [],
+     "p2p_broken": []
+    }
+   ]
+  },
+  {
+   "stage": "mutation",
+   "event": "report",
+   "attempt": 1,
+   "kill_rate": 1.0,
+   "killed": 12,
+   "survived": 0,
+   "invalid": 0,
+   "skipped_non_code": 0
+  },
+  {
+   "stage": "factory",
+   "event": "done",
+   "status": "passed",
+   "seconds": 77.3
+  }
+ ]
+}

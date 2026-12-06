@@ -1,0 +1,6 @@
+[
+ "tests/test_kk_context_cleanup_callbacks.py::test_call_on_close_signature_and_default",
+ "tests/test_kk_context_cleanup_callbacks.py::test_equal_priority_lifo",
+ "tests/test_kk_context_cleanup_callbacks.py::test_exception_propagation_and_cleanup_continuation",
+ "tests/test_kk_context_cleanup_callbacks.py::test_priority_ordering"
+]

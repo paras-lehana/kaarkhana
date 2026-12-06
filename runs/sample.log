@@ -1,0 +1,127 @@
+[12:54:03] run sample: repo pallets/click@8.5.1 llm mode record
+[12:54:07] P0 profile: image kaarkhana/click:cf19179e8e2f
+[12:54:50] P0 base: 2434 stable passing, 0 flaky, 0 failing
+[12:54:50] P1 ideate: 18 candidates; G1 novelty rejected 1: ['argument-show-envvar']
+[12:54:50] P2 select: building ['shell-completion-grouping', 'prompt-mask-char', 'echo-table-formatting', 'command-aliases', 'context-cleanup-callbacks', 'duration-param-type', 'cli-runner-prompt-input', 'help-option-groups', 'argument-nargs-bounds']
+[12:54:51]   click-prompt-mask-char: statement/draft attempt=1 passed=True problems=[]
+[12:54:51]   click-prompt-mask-char: tests/fairness attempt=1 passed=True
+[12:54:51]   click-shell-completion-grouping: statement/draft attempt=1 passed=True problems=[]
+[12:54:51]   click-echo-table-formatting: statement/draft attempt=1 passed=True problems=[]
+[12:54:51]   click-shell-completion-grouping: tests/fairness attempt=1 passed=True
+[12:54:51]   click-echo-table-formatting: tests/fairness attempt=1 passed=True
+[12:54:51]   click-command-aliases: statement/draft attempt=1 passed=True problems=[]
+[12:54:51]   click-command-aliases: tests/fairness attempt=1 passed=True
+[12:54:53]   click-shell-completion-grouping: tests/fail_at_base attempt=1 f2p=6
+[12:54:53]   click-prompt-mask-char: tests/fail_at_base attempt=1 f2p=8
+[12:54:54]   click-echo-table-formatting: tests/fail_at_base attempt=1 f2p=8
+[12:54:54]   click-command-aliases: tests/fail_at_base attempt=1 f2p=8
+[12:55:14]   click-shell-completion-grouping: implement/result attempt=1 passed=True rounds=1 failing=[]
+[12:55:15]   click-echo-table-formatting: implement/result attempt=1 passed=True rounds=1 failing=[]
+[12:55:21]   click-command-aliases: implement/result attempt=1 passed=False rounds=4 failing=['tests/test_kk_command_aliases.py::test_help_output_formats_aliases', 'tests/test_kk_command_aliases.py::test_list_commands_excludes_aliase
+[12:55:21]   click-command-aliases: tests/fairness attempt=1 passed=True
+[12:55:22]   click-command-aliases: tests/fail_at_base attempt=1 f2p=5
+[12:55:30]   click-command-aliases: implement/result attempt=2 passed=False rounds=4 failing=['tests/test_kk_command_aliases.py::test_command_and_decorator_aliases_init', 'tests/test_kk_command_aliases.py::test_group_get_command_reso
+[12:55:30]   click-command-aliases: factory/rejected reason=G4/G5: no implementation passed all feature tests without regressions; still failing ['test_command_and_decorator_aliases_init', 'test_group
+[12:55:30]   click-command-aliases: factory/done status=rejected
+[12:55:31]   click-context-cleanup-callbacks: statement/draft attempt=1 passed=True problems=[]
+[12:55:31]   click-context-cleanup-callbacks: tests/fairness attempt=1 passed=True
+[12:55:32]   click-context-cleanup-callbacks: tests/fail_at_base attempt=1 f2p=6
+[12:55:32]   click-shell-completion-grouping: mutation/report attempt=1 kill_rate=0.8333333333333334
+[12:55:33]   click-echo-table-formatting: mutation/report attempt=1 kill_rate=1.0
+[12:55:38]   click-prompt-mask-char: implement/result attempt=1 passed=False rounds=4 failing=['tests/test_kk_prompt_mask_char.py::test_option_hide_input_char_passes_to_prompt', 'tests/test_kk_prompt_mask_char.py::test_option_instance
+[12:55:38]   click-prompt-mask-char: tests/fairness attempt=1 passed=True
+[12:55:39]   click-prompt-mask-char: tests/fail_at_base attempt=1 f2p=3
+[12:55:39]   click-context-cleanup-callbacks: implement/result attempt=1 passed=False rounds=4 failing=['tests/test_kk_context_cleanup_callbacks.py::test_exception_propagation_and_cleanup_continuation']
+[12:55:39]   click-context-cleanup-callbacks: tests/fairness attempt=1 passed=True
+[12:55:40]   click-context-cleanup-callbacks: tests/fail_at_base attempt=1 f2p=4
+[12:55:58]   click-context-cleanup-callbacks: implement/result attempt=2 passed=True rounds=1 failing=[]
+[12:56:08]   click-shell-completion-grouping: factory/done status=passed
+[12:56:08]   click-duration-param-type: statement/draft attempt=1 passed=True problems=[]
+[12:56:08]   click-duration-param-type: tests/fairness attempt=1 passed=True
+[12:56:09]   click-echo-table-formatting: factory/done status=passed
+[12:56:09]   click-cli-runner-prompt-input: statement/draft attempt=1 passed=True problems=[]
+[12:56:09]   click-cli-runner-prompt-input: tests/fairness attempt=1 passed=True
+[12:56:10]   click-duration-param-type: tests/fail_at_base attempt=1 f2p=8
+[12:56:10]   click-cli-runner-prompt-input: tests/fail_at_base attempt=1 f2p=5
+[12:56:17]   click-context-cleanup-callbacks: mutation/report attempt=1 kill_rate=1.0
+[12:56:18]   click-prompt-mask-char: implement/result attempt=2 passed=True rounds=3 failing=[]
+[12:56:31]   click-duration-param-type: implement/result attempt=1 passed=True rounds=2 failing=[]
+[12:56:34]   click-cli-runner-prompt-input: implement/result attempt=1 passed=False rounds=4 failing=['tests/test_kk_cli_runner_prompt_input.py::test_prompt_responses_trailing_newline_and_joining']
+[12:56:34]   click-cli-runner-prompt-input: tests/fairness attempt=1 passed=True
+[12:56:35]   click-cli-runner-prompt-input: tests/fail_at_base attempt=1 f2p=4
+[12:56:48]   click-duration-param-type: mutation/report attempt=1 kill_rate=0.9166666666666666
+[12:56:51]   click-context-cleanup-callbacks: factory/done status=passed
+[12:56:52]   click-help-option-groups: statement/draft attempt=1 passed=True problems=[]
+[12:56:52]   click-help-option-groups: tests/fairness attempt=1 passed=True
+[12:56:53]   click-help-option-groups: tests/fail_at_base attempt=1 f2p=4
+[12:57:24]   click-duration-param-type: factory/done status=passed
+[12:57:24]   click-argument-nargs-bounds: statement/draft attempt=1 passed=True problems=[]
+[12:57:24]   click-argument-nargs-bounds: tests/fairness attempt=1 passed=True
+[12:57:26]   click-argument-nargs-bounds: tests/fail_at_base attempt=1 f2p=5
+[12:57:29]   click-help-option-groups: implement/result attempt=1 passed=True rounds=2 failing=[]
+[12:57:32]   click-argument-nargs-bounds: implement/result attempt=1 passed=False rounds=4 failing=['tests/test_kk_argument_nargs_bounds.py::test_max_args_validation', 'tests/test_kk_argument_nargs_bounds.py::test_min_and_max_args_range', 
+[12:57:32]   click-argument-nargs-bounds: tests/fairness attempt=1 passed=True
+[12:57:34]   click-argument-nargs-bounds: tests/fail_at_base attempt=1 f2p=5
+[12:57:40]   click-argument-nargs-bounds: implement/result attempt=2 passed=False rounds=4 failing=['tests/test_kk_argument_nargs_bounds.py::test_max_args_validation', 'tests/test_kk_argument_nargs_bounds.py::test_min_and_max_args_range', 
+[12:57:40]   click-argument-nargs-bounds: factory/rejected reason=G4/G5: no implementation passed all feature tests without regressions; still failing ['test_max_args_validation', 'test_min_and_max_args_ran
+[12:57:40]   click-argument-nargs-bounds: factory/done status=rejected
+[12:57:44]   click-cli-runner-prompt-input: implement/result attempt=2 passed=False rounds=4 failing=[]
+[12:57:44]   click-cli-runner-prompt-input: factory/rejected reason=G4/G5: no implementation passed all feature tests without regressions; the feature tests pass but existing tests broke: ['tests/test_termui.
+[12:57:44]   click-cli-runner-prompt-input: factory/done status=rejected
+[12:57:46]   click-help-option-groups: mutation/report attempt=1 kill_rate=1.0
+[12:58:05]   click-prompt-mask-char: mutation/report attempt=1 kill_rate=0.4166666666666667
+[12:58:08]   click-prompt-mask-char: mutation/augment 
+[12:58:18]   click-help-option-groups: factory/done status=passed
+[12:59:52]   click-prompt-mask-char: mutation/report attempt=2 kill_rate=0.4166666666666667
+[12:59:52]   click-prompt-mask-char: factory/rejected reason=G7 mutation: kill rate 0.42 < 0.6
+[12:59:52]   click-prompt-mask-char: factory/done status=rejected
+[12:59:52] P2 select wave 2: 5 passed so far; building ['command-fallback-handler', 'prompt-select-menu', 'open-file-atomic-backup', 'mutually-exclusive-options']
+[12:59:52]   click-open-file-atomic-backup: statement/draft attempt=1 passed=True problems=[]
+[12:59:52]   click-open-file-atomic-backup: tests/fairness attempt=1 passed=True
+[12:59:52]   click-command-fallback-handler: statement/draft attempt=1 passed=True problems=[]
+[12:59:52]   click-command-fallback-handler: tests/fairness attempt=1 passed=True
+[12:59:52]   click-prompt-select-menu: statement/draft attempt=1 passed=True problems=[]
+[12:59:52]   click-prompt-select-menu: tests/fairness attempt=1 passed=True
+[12:59:52]   click-mutually-exclusive-options: statement/draft attempt=1 passed=True problems=[]
+[12:59:52]   click-mutually-exclusive-options: tests/fairness attempt=1 passed=True
+[12:59:54]   click-open-file-atomic-backup: tests/fail_at_base attempt=1 f2p=4
+[12:59:54]   click-prompt-select-menu: tests/fail_at_base attempt=1 f2p=6
+[12:59:54]   click-command-fallback-handler: tests/fail_at_base attempt=1 f2p=4
+[12:59:54]   click-mutually-exclusive-options: tests/fail_at_base attempt=1 f2p=5
+[13:00:00]   click-prompt-select-menu: implement/result attempt=1 passed=False rounds=4 failing=['tests/test_kk_prompt_select_menu.py::test_prompt_select_abort_eof']
+[13:00:00]   click-prompt-select-menu: tests/fairness attempt=1 passed=True
+[13:00:01]   click-open-file-atomic-backup: implement/result attempt=1 passed=False rounds=4 failing=['tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_write_failure']
+[13:00:01]   click-open-file-atomic-backup: tests/fairness attempt=1 passed=True
+[13:00:02]   click-mutually-exclusive-options: implement/result attempt=1 passed=False rounds=4 failing=['tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_multiple_options', 'tests/test_kk_mutually_exclusive_options.py::test
+[13:00:02]   click-mutually-exclusive-options: tests/fairness attempt=1 passed=True
+[13:00:02]   click-prompt-select-menu: tests/fail_at_base attempt=1 f2p=6
+[13:00:02]   click-open-file-atomic-backup: tests/fail_at_base attempt=1 f2p=4
+[13:00:03]   click-mutually-exclusive-options: tests/fail_at_base attempt=1 f2p=4
+[13:00:08]   click-prompt-select-menu: implement/result attempt=2 passed=False rounds=4 failing=['tests/test_kk_prompt_select_menu.py::test_prompt_select_abort_eof']
+[13:00:08]   click-prompt-select-menu: factory/rejected reason=G4/G5: no implementation passed all feature tests without regressions; still failing ['test_prompt_select_abort_eof']
+[13:00:08]   click-open-file-atomic-backup: implement/result attempt=2 passed=False rounds=4 failing=['tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_write_failure']
+[13:00:08]   click-open-file-atomic-backup: factory/rejected reason=G4/G5: no implementation passed all feature tests without regressions; still failing ['test_open_file_atomic_backup_write_failure']
+[13:00:08]   click-prompt-select-menu: factory/done status=rejected
+[13:00:08]   click-open-file-atomic-backup: factory/done status=rejected
+[13:00:10]   click-mutually-exclusive-options: implement/result attempt=2 passed=False rounds=4 failing=['tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_error', 'tests/test_kk_mutually_exclusive_options.py::test_mutually_e
+[13:00:10]   click-mutually-exclusive-options: factory/rejected reason=G4/G5: no implementation passed all feature tests without regressions; still failing ['test_mutually_exclusive_error', 'test_mutually_exclus
+[13:00:10]   click-mutually-exclusive-options: factory/done status=rejected
+[13:00:15]   click-command-fallback-handler: implement/result attempt=1 passed=True rounds=2 failing=[]
+[13:00:30]   click-command-fallback-handler: mutation/report attempt=1 kill_rate=0.75
+[13:00:58]   click-command-fallback-handler: factory/done status=passed
+[13:00:58]   click-shell-completion-grouping: passed passed=['G1_novelty', 'G2_statement', 'G8_fairness', 'G3_fail_at_base', 'G4_pass_with_patch', 'G5_no_regression', 'G7_mutation', 'G6_stability']
+[13:00:58]   click-prompt-mask-char: rejected passed=['G1_novelty', 'G2_statement', 'G8_fairness', 'G3_fail_at_base', 'G4_pass_with_patch', 'G5_no_regression'] why=G7 mutation: kill rate 0.42 < 0.6
+[13:00:58]   click-echo-table-formatting: passed passed=['G1_novelty', 'G2_statement', 'G8_fairness', 'G3_fail_at_base', 'G4_pass_with_patch', 'G5_no_regression', 'G7_mutation', 'G6_stability']
+[13:00:58]   click-command-aliases: rejected passed=['G1_novelty', 'G2_statement', 'G8_fairness', 'G3_fail_at_base'] why=G4/G5: no implementation passed all feature tests without regressions; still failing ['test_command_and_decorator_aliases_init', 'test_group_get_command_resolut
+[13:00:58]   click-context-cleanup-callbacks: passed passed=['G1_novelty', 'G2_statement', 'G8_fairness', 'G3_fail_at_base', 'G4_pass_with_patch', 'G5_no_regression', 'G7_mutation', 'G6_stability']
+[13:00:58]   click-duration-param-type: passed passed=['G1_novelty', 'G2_statement', 'G8_fairness', 'G3_fail_at_base', 'G4_pass_with_patch', 'G5_no_regression', 'G7_mutation', 'G6_stability']
+[13:00:58]   click-cli-runner-prompt-input: rejected passed=['G1_novelty', 'G2_statement', 'G8_fairness', 'G3_fail_at_base', 'G4_pass_with_patch'] why=G4/G5: no implementation passed all feature tests without regressions; the feature tests pass but existing tests broke: ['tests/test_termui.py::test_prompt_and_
+[13:00:58]   click-help-option-groups: passed passed=['G1_novelty', 'G2_statement', 'G8_fairness', 'G3_fail_at_base', 'G4_pass_with_patch', 'G5_no_regression', 'G7_mutation', 'G6_stability']
+[13:00:58]   click-argument-nargs-bounds: rejected passed=['G1_novelty', 'G2_statement', 'G8_fairness', 'G3_fail_at_base'] why=G4/G5: no implementation passed all feature tests without regressions; still failing ['test_max_args_validation', 'test_min_and_max_args_range', 'test_min_args_
+[13:00:58]   click-command-fallback-handler: passed passed=['G1_novelty', 'G2_statement', 'G8_fairness', 'G3_fail_at_base', 'G4_pass_with_patch', 'G5_no_regression', 'G7_mutation', 'G6_stability']
+[13:00:58]   click-prompt-select-menu: rejected passed=['G1_novelty', 'G2_statement', 'G8_fairness', 'G3_fail_at_base'] why=G4/G5: no implementation passed all feature tests without regressions; still failing ['test_prompt_select_abort_eof']
+[13:00:58]   click-open-file-atomic-backup: rejected passed=['G1_novelty', 'G2_statement', 'G8_fairness', 'G3_fail_at_base'] why=G4/G5: no implementation passed all feature tests without regressions; still failing ['test_open_file_atomic_backup_write_failure']
+[13:00:58]   click-mutually-exclusive-options: rejected passed=['G1_novelty', 'G2_statement', 'G8_fairness', 'G3_fail_at_base'] why=G4/G5: no implementation passed all feature tests without regressions; still failing ['test_mutually_exclusive_error', 'test_mutually_exclusive_multiple_options
+[13:00:58] P6 packaged 6 tasks into runs/sample/tasks
+[13:03:49] G9 harbor: click-shell-completion-grouping=PASS, click-echo-table-formatting=PASS, click-context-cleanup-callbacks=PASS, click-duration-param-type=PASS, click-help-option-groups=PASS, click-command-fallback-handler=PASS
+[13:03:49] done: shipped 6/13; evidence page runs/sample/report.html

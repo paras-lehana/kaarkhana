@@ -1,0 +1,352 @@
+{
+ "task": "click-argument-nargs-bounds",
+ "status": "rejected",
+ "candidate": {
+  "id": "argument-nargs-bounds",
+  "title": "Support min_args and max_args validation on variadic Argument",
+  "summary": "Add min_args and max_args parameters to Argument when nargs=-1. This validates that the number of positional argument values supplied falls within specified lower and upper bounds.",
+  "subsystem": "arguments",
+  "change_kind": "validation_rule",
+  "surface": "cli_parsing",
+  "public_api": [
+   "click.Argument(min_args=..., max_args=...)"
+  ],
+  "files_likely": [
+   "src/click/core.py"
+  ],
+  "acceptance": [
+   "Argument(['src'], nargs=-1, min_args=2) raises BadArgumentUsage if fewer than 2 arguments are provided.",
+   "Argument(['src'], nargs=-1, max_args=4) raises BadArgumentUsage if more than 4 arguments are provided.",
+   "Positional arguments count validation runs after option parsing."
+  ],
+  "novelty_terms": [
+   "min_args",
+   "max_args"
+  ],
+  "difficulty": "M"
+ },
+ "gates": {
+  "G1_novelty": {
+   "name": "G1_novelty",
+   "passed": true,
+   "details": {
+    "terms": [
+     "max_args",
+     "min_args"
+    ],
+    "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+    "hits": {},
+    "nondeterministic": []
+   },
+   "seconds": 0.04
+  },
+  "G2_statement": {
+   "name": "G2_statement",
+   "passed": true,
+   "details": {
+    "requirements": [
+     "R1",
+     "R2",
+     "R3",
+     "R4",
+     "R5",
+     "R6"
+    ],
+    "words": 232,
+    "problems": []
+   },
+   "seconds": 0.0
+  },
+  "G8_fairness": {
+   "name": "G8_fairness",
+   "passed": true,
+   "details": {
+    "tests": [
+     {
+      "name": "test_argument_init_validation_and_parameters",
+      "covers": [
+       "R1",
+       "R6"
+      ],
+      "verdict": "aligned",
+      "reason": "The test correctly checks parameter initialization and ValueError raising when nargs is not -1."
+     },
+     {
+      "name": "test_min_args_validation",
+      "covers": [
+       "R2"
+      ],
+      "verdict": "aligned",
+      "reason": "The test correctly verifies that fewer than min_args values raise BadArgumentUsage and valid counts succeed."
+     },
+     {
+      "name": "test_max_args_validation",
+      "covers": [
+       "R3"
+      ],
+      "verdict": "aligned",
+      "reason": "The test correctly verifies that more than max_args values raise BadArgumentUsage and valid counts succeed."
+     },
+     {
+      "name": "test_validation_runs_after_option_parsing",
+      "covers": [
+       "R4"
+      ],
+      "verdict": "aligned",
+      "reason": "The test ensures option parsing succeeds alongside min_args validation."
+     },
+     {
+      "name": "test_min_and_max_args_range",
+      "covers": [
+       "R5"
+      ],
+      "verdict": "aligned",
+      "reason": "The test accurately checks inclusive bounds for both min_args and max_args specified together."
+     }
+    ],
+    "uncovered": [],
+    "judge_model": "gemini-3.5-flash-lite"
+   },
+   "seconds": 0.0
+  },
+  "G3_fail_at_base": {
+   "name": "G3_fail_at_base",
+   "passed": true,
+   "details": {
+    "f2p": [
+     "tests/test_kk_argument_nargs_bounds.py::test_argument_init_validation_and_parameters",
+     "tests/test_kk_argument_nargs_bounds.py::test_max_args_validation",
+     "tests/test_kk_argument_nargs_bounds.py::test_min_and_max_args_range",
+     "tests/test_kk_argument_nargs_bounds.py::test_min_args_validation",
+     "tests/test_kk_argument_nargs_bounds.py::test_validation_runs_after_option_parsing"
+    ],
+    "passing_at_base": [],
+    "collection_errors": [],
+    "critique": ""
+   },
+   "seconds": 1.41
+  },
+  "G4_pass_with_patch": {
+   "name": "G4_pass_with_patch",
+   "passed": false,
+   "details": {
+    "failing": [
+     "tests/test_kk_argument_nargs_bounds.py::test_max_args_validation",
+     "tests/test_kk_argument_nargs_bounds.py::test_min_and_max_args_range",
+     "tests/test_kk_argument_nargs_bounds.py::test_min_args_validation",
+     "tests/test_kk_argument_nargs_bounds.py::test_validation_runs_after_option_parsing"
+    ],
+    "rounds": 4
+   },
+   "seconds": 0.0
+  }
+ },
+ "f2p": [
+  "tests/test_kk_argument_nargs_bounds.py::test_argument_init_validation_and_parameters",
+  "tests/test_kk_argument_nargs_bounds.py::test_max_args_validation",
+  "tests/test_kk_argument_nargs_bounds.py::test_min_and_max_args_range",
+  "tests/test_kk_argument_nargs_bounds.py::test_min_args_validation",
+  "tests/test_kk_argument_nargs_bounds.py::test_validation_runs_after_option_parsing"
+ ],
+ "instruction": "# Support min_args and max_args validation on variadic Argument\n\n## Context\nDevelopers using Click want to enforce lower and upper bounds on the number of values supplied to a variadic positional argument (`nargs=-1`) to prevent invalid usage without writing custom validation logic.\n\n## Requirements\nR1. `click.Argument` accepts optional keyword parameters `min_args` (default: `None`) and `max_args` (default: `None`).\nR2. When `nargs=-1` and `min_args` is set to an integer, if fewer than `min_args` values are provided for the argument, parsing raises `BadArgumentUsage`.\nR3. When `nargs=-1` and `max_args` is set to an integer, if more than `max_args` values are provided for the argument, parsing raises `BadArgumentUsage`.\nR4. Positional argument count validation for `min_args` and `max_args` runs after option parsing completes.\nR5. If both `min_args` and `max_args` are specified, validation ensures the number of supplied values is inclusively between `min_args` and `max_args`.\nR6. If `nargs` is not `-1`, passing `min_args` or `max_args` raises a `ValueError`.\n\n## Public API\n- `click.Argument(..., min_args: int | None = None, max_args: int | None = None)` (importable from `click` and `click.core`)\n\n## Examples\n```python\nimport click\n\n@click.command()\n@click.argument(\"src\", nargs=-1, min_args=2)\ndef cli(src):\n    click.echo(src)\n```\nInvoking `cli` with fewer than 2 arguments raises `BadArgumentUsage`.\n\n## Out of scope\n- Changing validation behavior for non-variadic arguments (`nargs != -1`).\n- Adding min_args or max_args validation to options.\n\n## Constraints\n- Existing behaviour and existing tests must keep working.\n- No new dependencies.\n",
+ "test_path": "tests/test_kk_argument_nargs_bounds.py",
+ "test_code": "import pytest\nimport click\nfrom click import BadArgumentUsage\n\n\n# covers: R1, R6\ndef test_argument_init_validation_and_parameters(runner):\n    # R1: click.Argument accepts optional keyword parameters min_args and max_args\n    arg = click.Argument([\"src\"], nargs=-1, min_args=1, max_args=3)\n    assert arg.min_args == 1\n    assert arg.max_args == 3\n\n    # R6: If nargs is not -1, passing min_args or max_args raises a ValueError\n    with pytest.raises(ValueError):\n        click.Argument([\"src\"], nargs=1, min_args=1)\n\n    with pytest.raises(ValueError):\n        click.Argument([\"src\"], nargs=2, max_args=3)\n\n\n# covers: R2\ndef test_min_args_validation(runner):\n    @click.command()\n    @click.argument(\"src\", nargs=-1, min_args=2)\n    def cli(src):\n        click.echo(str(src))\n\n    # Too few args should raise BadArgumentUsage\n    result = runner.invoke(cli, [\"one\"])\n    assert result.exit_code != 0\n    assert isinstance(result.exception, BadArgumentUsage)\n\n    # Exact or more should succeed\n    result = runner.invoke(cli, [\"one\", \"two\"])\n    assert result.exit_code == 0\n    assert result.output.strip() == \"('one', 'two')\"\n\n\n# covers: R3\ndef test_max_args_validation(runner):\n    @click.command()\n    @click.argument(\"src\", nargs=-1, max_args=2)\n    def cli(src):\n        click.echo(str(src))\n\n    # Too many args should raise BadArgumentUsage\n    result = runner.invoke(cli, [\"one\", \"two\", \"three\"])\n    assert result.exit_code != 0\n    assert isinstance(result.exception, BadArgumentUsage)\n\n    # Fewer or equal should succeed\n    result = runner.invoke(cli, [\"one\", \"two\"])\n    assert result.exit_code == 0\n    assert result.output.strip() == \"('one', 'two')\"\n\n\n# covers: R4\ndef test_validation_runs_after_option_parsing(runner):\n    @click.command()\n    @click.option(\"--opt\", is_flag=True)\n    @click.argument(\"src\", nargs=-1, min_args=2)\n    def cli(opt, src):\n        click.echo(f\"opt={opt} src={src}\")\n\n    # If validation ran before option parsing, an invocation with options might fail differently\n    # or options wouldn't be consumed yet. Here we test that options parse correctly\n    # and min_args check happens on the positional arguments.\n    result = runner.invoke(cli, [\"--opt\", \"one\"])\n    assert result.exit_code != 0\n    assert isinstance(result.exception, BadArgumentUsage)\n\n    result = runner.invoke(cli, [\"--opt\", \"one\", \"two\"])\n    assert result.exit_code == 0\n    assert \"opt=True\" in result.output\n\n\n# covers: R5\ndef test_min_and_max_args_range(runner):\n    @click.command()\n    @click.argument(\"src\", nargs=-1, min_args=2, max_args=3)\n    def cli(src):\n        click.echo(str(src))\n\n    # Too few\n    result = runner.invoke(cli, [\"one\"])\n    assert result.exit_code != 0\n    assert isinstance(result.exception, BadArgumentUsage)\n\n    # Within range (valid)\n    result = runner.invoke(cli, [\"one\", \"two\"])\n    assert result.exit_code == 0\n\n    result = runner.invoke(cli, [\"one\", \"two\", \"three\"])\n    assert result.exit_code == 0\n\n    # Too many\n    result = runner.invoke(cli, [\"one\", \"two\", \"three\", \"four\"])\n    assert result.exit_code != 0\n    assert isinstance(result.exception, BadArgumentUsage)\n",
+ "patch": "",
+ "history": [
+  {
+   "stage": "statement",
+   "event": "draft",
+   "attempt": 1,
+   "passed": true,
+   "problems": []
+  },
+  {
+   "stage": "tests",
+   "event": "fairness",
+   "attempt": 1,
+   "passed": true,
+   "critique": ""
+  },
+  {
+   "stage": "tests",
+   "event": "fail_at_base",
+   "attempt": 1,
+   "f2p": [
+    "tests/test_kk_argument_nargs_bounds.py::test_argument_init_validation",
+    "tests/test_kk_argument_nargs_bounds.py::test_max_args_validation",
+    "tests/test_kk_argument_nargs_bounds.py::test_min_and_max_args_range",
+    "tests/test_kk_argument_nargs_bounds.py::test_min_args_validation",
+    "tests/test_kk_argument_nargs_bounds.py::test_validation_runs_after_option_parsing"
+   ],
+   "passing_at_base": [],
+   "collection_errors": [],
+   "critique": ""
+  },
+  {
+   "stage": "implement",
+   "event": "result",
+   "attempt": 1,
+   "passed": false,
+   "rounds": 4,
+   "failing": [
+    "tests/test_kk_argument_nargs_bounds.py::test_max_args_validation",
+    "tests/test_kk_argument_nargs_bounds.py::test_min_and_max_args_range",
+    "tests/test_kk_argument_nargs_bounds.py::test_min_args_validation",
+    "tests/test_kk_argument_nargs_bounds.py::test_validation_runs_after_option_parsing"
+   ],
+   "log": [
+    {
+     "round": 1,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 3,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_argument_nargs_bounds.py::test_max_args_validation",
+      "tests/test_kk_argument_nargs_bounds.py::test_min_and_max_args_range",
+      "tests/test_kk_argument_nargs_bounds.py::test_min_args_validation",
+      "tests/test_kk_argument_nargs_bounds.py::test_validation_runs_after_option_parsing"
+     ]
+    },
+    {
+     "round": 2,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 1,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_argument_nargs_bounds.py::test_max_args_validation",
+      "tests/test_kk_argument_nargs_bounds.py::test_min_and_max_args_range",
+      "tests/test_kk_argument_nargs_bounds.py::test_min_args_validation",
+      "tests/test_kk_argument_nargs_bounds.py::test_validation_runs_after_option_parsing"
+     ]
+    },
+    {
+     "round": 3,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 1,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_argument_nargs_bounds.py::test_max_args_validation",
+      "tests/test_kk_argument_nargs_bounds.py::test_min_and_max_args_range",
+      "tests/test_kk_argument_nargs_bounds.py::test_min_args_validation",
+      "tests/test_kk_argument_nargs_bounds.py::test_validation_runs_after_option_parsing"
+     ]
+    },
+    {
+     "round": 4,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 1,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_argument_nargs_bounds.py::test_max_args_validation",
+      "tests/test_kk_argument_nargs_bounds.py::test_min_and_max_args_range",
+      "tests/test_kk_argument_nargs_bounds.py::test_min_args_validation",
+      "tests/test_kk_argument_nargs_bounds.py::test_validation_runs_after_option_parsing"
+     ]
+    }
+   ]
+  },
+  {
+   "stage": "tests",
+   "event": "fairness",
+   "attempt": 1,
+   "passed": true,
+   "critique": ""
+  },
+  {
+   "stage": "tests",
+   "event": "fail_at_base",
+   "attempt": 1,
+   "f2p": [
+    "tests/test_kk_argument_nargs_bounds.py::test_argument_init_validation_and_parameters",
+    "tests/test_kk_argument_nargs_bounds.py::test_max_args_validation",
+    "tests/test_kk_argument_nargs_bounds.py::test_min_and_max_args_range",
+    "tests/test_kk_argument_nargs_bounds.py::test_min_args_validation",
+    "tests/test_kk_argument_nargs_bounds.py::test_validation_runs_after_option_parsing"
+   ],
+   "passing_at_base": [],
+   "collection_errors": [],
+   "critique": ""
+  },
+  {
+   "stage": "implement",
+   "event": "result",
+   "attempt": 2,
+   "passed": false,
+   "rounds": 4,
+   "failing": [
+    "tests/test_kk_argument_nargs_bounds.py::test_max_args_validation",
+    "tests/test_kk_argument_nargs_bounds.py::test_min_and_max_args_range",
+    "tests/test_kk_argument_nargs_bounds.py::test_min_args_validation",
+    "tests/test_kk_argument_nargs_bounds.py::test_validation_runs_after_option_parsing"
+   ],
+   "log": [
+    {
+     "round": 1,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 0,
+     "apply_problems": [
+      "no edit blocks found in the reply"
+     ],
+     "f2p_failing": [
+      "tests/test_kk_argument_nargs_bounds.py::test_max_args_validation",
+      "tests/test_kk_argument_nargs_bounds.py::test_min_and_max_args_range",
+      "tests/test_kk_argument_nargs_bounds.py::test_min_args_validation",
+      "tests/test_kk_argument_nargs_bounds.py::test_validation_runs_after_option_parsing"
+     ]
+    },
+    {
+     "round": 2,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 0,
+     "apply_problems": [
+      "no edit blocks found in the reply"
+     ],
+     "f2p_failing": [
+      "tests/test_kk_argument_nargs_bounds.py::test_max_args_validation",
+      "tests/test_kk_argument_nargs_bounds.py::test_min_and_max_args_range",
+      "tests/test_kk_argument_nargs_bounds.py::test_min_args_validation",
+      "tests/test_kk_argument_nargs_bounds.py::test_validation_runs_after_option_parsing"
+     ]
+    },
+    {
+     "round": 3,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 2,
+     "apply_problems": [
+      "SEARCH block for src/click/core.py does not match the current file (starts with 'def __init__(')",
+      "SEARCH block for src/click/core.py does not match the current file (starts with 'def process_value(self, ctx: Context, value: t.Any) -> t.Any:')"
+     ],
+     "f2p_failing": [
+      "tests/test_kk_argument_nargs_bounds.py::test_max_args_validation",
+      "tests/test_kk_argument_nargs_bounds.py::test_min_and_max_args_range",
+      "tests/test_kk_argument_nargs_bounds.py::test_min_args_validation",
+      "tests/test_kk_argument_nargs_bounds.py::test_validation_runs_after_option_parsing"
+     ]
+    },
+    {
+     "round": 4,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 2,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_argument_nargs_bounds.py::test_max_args_validation",
+      "tests/test_kk_argument_nargs_bounds.py::test_min_and_max_args_range",
+      "tests/test_kk_argument_nargs_bounds.py::test_min_args_validation",
+      "tests/test_kk_argument_nargs_bounds.py::test_validation_runs_after_option_parsing"
+     ]
+    }
+   ]
+  },
+  {
+   "stage": "factory",
+   "event": "rejected",
+   "reason": "G4/G5: no implementation passed all feature tests without regressions; still failing ['test_max_args_validation', 'test_min_and_max_args_range', 'test_min_args_validation', 'test_validation_runs_after_option_parsing']"
+  },
+  {
+   "stage": "factory",
+   "event": "done",
+   "status": "rejected",
+   "seconds": 16.2
+  }
+ ]
+}

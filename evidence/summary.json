@@ -1,0 +1,98 @@
+{
+ "run_id": "sample",
+ "repo": "pallets/click",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+ "args": {
+  "repo": "click",
+  "candidates": 18,
+  "build": 9,
+  "ship": 6,
+  "waves": 3,
+  "profile_runs": 3
+ },
+ "llm_models": [
+  "gemini-4-hydrogen",
+  "gemini-3.6-flash",
+  "gemini-3-flash-preview",
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite"
+ ],
+ "llm_mode": "record",
+ "llm_calls": 126,
+ "llm_cached": 126,
+ "candidates": 18,
+ "novelty_rejected": [
+  "argument-show-envvar"
+ ],
+ "built": [
+  "click-shell-completion-grouping",
+  "click-prompt-mask-char",
+  "click-echo-table-formatting",
+  "click-command-aliases",
+  "click-context-cleanup-callbacks",
+  "click-duration-param-type",
+  "click-cli-runner-prompt-input",
+  "click-help-option-groups",
+  "click-argument-nargs-bounds",
+  "click-command-fallback-handler",
+  "click-prompt-select-menu",
+  "click-open-file-atomic-backup",
+  "click-mutually-exclusive-options"
+ ],
+ "status": {
+  "click-shell-completion-grouping": "passed",
+  "click-prompt-mask-char": "rejected",
+  "click-echo-table-formatting": "passed",
+  "click-command-aliases": "rejected",
+  "click-context-cleanup-callbacks": "passed",
+  "click-duration-param-type": "passed",
+  "click-cli-runner-prompt-input": "rejected",
+  "click-help-option-groups": "passed",
+  "click-argument-nargs-bounds": "rejected",
+  "click-command-fallback-handler": "passed",
+  "click-prompt-select-menu": "rejected",
+  "click-open-file-atomic-backup": "rejected",
+  "click-mutually-exclusive-options": "rejected"
+ },
+ "shipped": [
+  "click-shell-completion-grouping",
+  "click-echo-table-formatting",
+  "click-context-cleanup-callbacks",
+  "click-duration-param-type",
+  "click-help-option-groups",
+  "click-command-fallback-handler"
+ ],
+ "harbor": {
+  "click-shell-completion-grouping": {
+   "nop": 0.0,
+   "oracle": 1.0,
+   "passed": true
+  },
+  "click-echo-table-formatting": {
+   "nop": 0.0,
+   "oracle": 1.0,
+   "passed": true
+  },
+  "click-context-cleanup-callbacks": {
+   "nop": 0.0,
+   "oracle": 1.0,
+   "passed": true
+  },
+  "click-duration-param-type": {
+   "nop": 0.0,
+   "oracle": 1.0,
+   "passed": true
+  },
+  "click-help-option-groups": {
+   "nop": 0.0,
+   "oracle": 1.0,
+   "passed": true
+  },
+  "click-command-fallback-handler": {
+   "nop": 0.0,
+   "oracle": 1.0,
+   "passed": true
+  }
+ }
+}

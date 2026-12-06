@@ -1,0 +1,35 @@
+schema_version = "1.4"
+base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+
+[task]
+name = "kaarkhana/click-command-fallback-handler"
+version = "1.0.0"
+description = "Add fallback_command to Group for handling unknown subcommands"
+keywords = ["click", "python", "commands", "error_behaviour", "cli_parsing"]
+
+[metadata]
+repo = "pallets/click"
+repo_url = "https://github.com/pallets/click"
+base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+base_ref = "8.5.1"
+license = "BSD-3-Clause"
+language = "python"
+test_framework = "pytest"
+subsystem = "commands"
+change_kind = "error_behaviour"
+surface = "cli_parsing"
+difficulty = "L"
+generator = "kaarkhana"
+f2p_count = 4
+p2p_count = 2434
+
+[verifier]
+timeout_sec = 900.0
+
+[agent]
+timeout_sec = 1800.0
+
+[environment]
+build_timeout_sec = 1800.0
+cpus = 2
+memory_mb = 4096

@@ -1,0 +1,441 @@
+{
+ "task": "click-context-cleanup-callbacks",
+ "status": "passed",
+ "candidate": {
+  "id": "context-cleanup-callbacks",
+  "title": "Support priority ordering in Context.call_on_close",
+  "summary": "Enhance Context.call_on_close(callback, priority=0) to accept a numerical priority parameter so cleanup functions execute in explicit priority order when the context closes.",
+  "subsystem": "context",
+  "change_kind": "cross_param_interaction",
+  "surface": "python_api",
+  "public_api": [
+   "click.Context.call_on_close(priority=...)"
+  ],
+  "files_likely": [
+   "src/click/core.py"
+  ],
+  "acceptance": [
+   "Callbacks with higher priority values execute before callbacks with lower priority values upon ctx.close().",
+   "Callbacks registered with equal priority execute in LIFO order.",
+   "Default priority=0 maintains backward compatibility for existing code."
+  ],
+  "novelty_terms": [
+   "priority"
+  ],
+  "difficulty": "S"
+ },
+ "gates": {
+  "G1_novelty": {
+   "name": "G1_novelty",
+   "passed": true,
+   "details": {
+    "terms": [
+     "priority"
+    ],
+    "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+    "hits": {},
+    "nondeterministic": []
+   },
+   "seconds": 0.02
+  },
+  "G2_statement": {
+   "name": "G2_statement",
+   "passed": true,
+   "details": {
+    "requirements": [
+     "R1",
+     "R2",
+     "R3",
+     "R4",
+     "R5",
+     "R6"
+    ],
+    "words": 333,
+    "problems": []
+   },
+   "seconds": 0.0
+  },
+  "G8_fairness": {
+   "name": "G8_fairness",
+   "passed": true,
+   "details": {
+    "tests": [
+     {
+      "name": "test_call_on_close_signature_and_default",
+      "covers": [
+       "R1",
+       "R5"
+      ],
+      "verdict": "aligned",
+      "reason": "Verifies default priority, return value, and LIFO ordering for default priority callbacks as specified in R1 and R5."
+     },
+     {
+      "name": "test_priority_ordering",
+      "covers": [
+       "R2",
+       "R4"
+      ],
+      "verdict": "aligned",
+      "reason": "Verifies correct numerical ordering of positive, negative, zero, and floating-point priorities during context close."
+     },
+     {
+      "name": "test_equal_priority_lifo",
+      "covers": [
+       "R3"
+      ],
+      "verdict": "aligned",
+      "reason": "Verifies LIFO execution order for callbacks registered with equal priority values."
+     },
+     {
+      "name": "test_exception_propagation_and_cleanup_continuation",
+      "covers": [
+       "R6"
+      ],
+      "verdict": "aligned",
+      "reason": "Verifies that remaining callbacks continue to execute when one raises an exception, and the exception is propagated."
+     }
+    ],
+    "uncovered": [],
+    "judge_model": "gemini-3.5-flash-lite"
+   },
+   "seconds": 0.0
+  },
+  "G3_fail_at_base": {
+   "name": "G3_fail_at_base",
+   "passed": true,
+   "details": {
+    "f2p": [
+     "tests/test_kk_context_cleanup_callbacks.py::test_call_on_close_signature_and_default",
+     "tests/test_kk_context_cleanup_callbacks.py::test_equal_priority_lifo",
+     "tests/test_kk_context_cleanup_callbacks.py::test_exception_propagation_and_cleanup_continuation",
+     "tests/test_kk_context_cleanup_callbacks.py::test_priority_ordering"
+    ],
+    "passing_at_base": [],
+    "collection_errors": [],
+    "critique": ""
+   },
+   "seconds": 1.14
+  },
+  "G4_pass_with_patch": {
+   "name": "G4_pass_with_patch",
+   "passed": true,
+   "details": {
+    "f2p": 4,
+    "rounds": 1
+   },
+   "seconds": 0.0
+  },
+  "G5_no_regression": {
+   "name": "G5_no_regression",
+   "passed": true,
+   "details": {
+    "p2p": 2434
+   },
+   "seconds": 0.0
+  },
+  "G7_mutation": {
+   "name": "G7_mutation",
+   "passed": true,
+   "details": {
+    "total": 12,
+    "killed": 12,
+    "survived": 0,
+    "invalid": 0,
+    "kill_rate": 1.0,
+    "results": [
+     {
+      "id": "m01",
+      "operator": "drop_stmt",
+      "file": "src/click/core.py",
+      "line_in_patch": 37,
+      "original": "self._close_callbacks.append((priority, len(self._close_callbacks), f))",
+      "mutated": "pass",
+      "outcome": "killed"
+     },
+     {
+      "id": "m02",
+      "operator": "return_none",
+      "file": "src/click/core.py",
+      "line_in_patch": 38,
+      "original": "return f",
+      "mutated": "return None",
+      "outcome": "killed"
+     },
+     {
+      "id": "m03",
+      "operator": "drop_stmt",
+      "file": "src/click/core.py",
+      "line_in_patch": 46,
+      "original": "callbacks = self._close_callbacks",
+      "mutated": "pass",
+      "outcome": "killed"
+     },
+     {
+      "id": "m04",
+      "operator": "negate_cond",
+      "file": "src/click/core.py",
+      "line_in_patch": 49,
+      "original": "if callbacks:",
+      "mutated": "if not (callbacks):",
+      "outcome": "killed"
+     },
+     {
+      "id": "m05",
+      "operator": "bool_flip",
+      "file": "src/click/core.py",
+      "line_in_patch": 50,
+      "original": "callbacks.sort(key=lambda item: (item[0], item[1]), reverse=True)",
+      "mutated": "callbacks.sort(key=lambda item: (item[0], item[1]), reverse=False)",
+      "outcome": "killed"
+     },
+     {
+      "id": "m06",
+      "operator": "const_tweak",
+      "file": "src/click/core.py",
+      "line_in_patch": 50,
+      "original": "callbacks.sort(key=lambda item: (item[0], item[1]), reverse=True)",
+      "mutated": "callbacks.sort(key=lambda item: (item[1], item[1]), reverse=True)",
+      "outcome": "killed"
+     },
+     {
+      "id": "m07",
+      "operator": "cmp_flip",
+      "file": "src/click/core.py",
+      "line_in_patch": 57,
+      "original": "if callback_exc_info is None:",
+      "mutated": "if callback_exc_info is not None:",
+      "outcome": "killed"
+     },
+     {
+      "id": "m08",
+      "operator": "negate_cond",
+      "file": "src/click/core.py",
+      "line_in_patch": 57,
+      "original": "if callback_exc_info is None:",
+      "mutated": "if not (callback_exc_info is None):",
+      "outcome": "killed"
+     },
+     {
+      "id": "m09",
+      "operator": "cmp_flip",
+      "file": "src/click/core.py",
+      "line_in_patch": 64,
+      "original": "if callback_exc_info is not None:",
+      "mutated": "if callback_exc_info is None:",
+      "outcome": "killed"
+     },
+     {
+      "id": "m10",
+      "operator": "negate_cond",
+      "file": "src/click/core.py",
+      "line_in_patch": 64,
+      "original": "if callback_exc_info is not None:",
+      "mutated": "if not (callback_exc_info is not None):",
+      "outcome": "killed"
+     },
+     {
+      "id": "m11",
+      "operator": "const_tweak",
+      "file": "src/click/core.py",
+      "line_in_patch": 65,
+      "original": "raise callback_exc_info[1].with_traceback(callback_exc_info[2])",
+      "mutated": "raise callback_exc_info[2].with_traceback(callback_exc_info[2])",
+      "outcome": "killed"
+     },
+     {
+      "id": "m12",
+      "operator": "drop_raise",
+      "file": "src/click/core.py",
+      "line_in_patch": 65,
+      "original": "raise callback_exc_info[1].with_traceback(callback_exc_info[2])",
+      "mutated": "pass",
+      "outcome": "killed"
+     }
+    ],
+    "skipped_non_code": [
+     ".. versionchanged:: 8.5.2",
+     ":param priority: Callbacks with higher priority execute before",
+     "Added the ``priority`` parameter.",
+     "callbacks with lower priority. Callbacks with equal priority",
+     "execute in LIFO order. Defaults to 0."
+    ],
+    "threshold": 0.6
+   },
+   "seconds": 19.42
+  },
+  "G6_stability": {
+   "name": "G6_stability",
+   "passed": true,
+   "details": {
+    "repeats": [
+     {
+      "base_all_fail": true,
+      "patched_f2p_pass": true,
+      "patched_p2p_pass": true
+     },
+     {
+      "base_all_fail": true,
+      "patched_f2p_pass": true,
+      "patched_p2p_pass": true
+     }
+    ]
+   },
+   "seconds": 33.78
+  }
+ },
+ "f2p": [
+  "tests/test_kk_context_cleanup_callbacks.py::test_call_on_close_signature_and_default",
+  "tests/test_kk_context_cleanup_callbacks.py::test_equal_priority_lifo",
+  "tests/test_kk_context_cleanup_callbacks.py::test_exception_propagation_and_cleanup_continuation",
+  "tests/test_kk_context_cleanup_callbacks.py::test_priority_ordering"
+ ],
+ "instruction": "# Support priority ordering in Context.call_on_close\n\n## Context\nApplications using Click often register multiple cleanup callbacks on a `Context` via `call_on_close`. Currently, callbacks always run in strict LIFO order, which can be inconvenient when independent subsystems register cleanup hooks at different times but require a specific teardown order (for example, flushing buffers before closing a connection). Adding a numerical `priority` parameter lets callers control teardown order explicitly while preserving default LIFO behavior.\n\n## Requirements\nR1. `Context.call_on_close(f, priority=0)` accepts an optional numerical `priority` parameter (`int` or `float`) with a default of `0`, registers `f` for execution on context close, and returns `f`.\nR2. When `ctx.close()` is called, or when the context closes upon exiting a `with` block or calling `ctx.exit()`, callbacks with higher `priority` values execute before callbacks with lower `priority` values.\nR3. Callbacks registered with equal `priority` values execute in LIFO (last-in, first-out) order relative to one another.\nR4. Negative, zero, positive, and floating-point `priority` values are supported and ordered numerically (for example, `10` runs before `1.5`, which runs before `0`, which runs before `-5`).\nR5. Calling `ctx.call_on_close(f)` without specifying `priority` defaults to `priority=0`, preserving backward-compatible LIFO execution order when all callbacks use the default priority.\nR6. If a registered callback raises an exception during context teardown, remaining registered callbacks still execute, and the exception is propagated after teardown completes.\n\n## Public API\n- `click.Context.call_on_close(self, f: Callable[..., Any], priority: int | float = 0) -> Callable[..., Any]` (also accessible via `click.core.Context.call_on_close`).\n\n## Examples\n```python\nimport click\n\norder = []\nwith click.Context(click.Command(\"app\")) as ctx:\n    ctx.call_on_close(lambda: order.append(\"default-1\"))\n    ctx.call_on_close(lambda: order.append(\"low\"), priority=-10)\n    ctx.call_on_close(lambda: order.append(\"high\"), priority=10)\n    ctx.call_on_close(lambda: order.append(\"default-2\"))\n\nassert order == [\"high\", \"default-2\", \"default-1\", \"low\"]\n```\n\n```python\nimport click\n\norder = []\nctx = click.Context(click.Command(\"app\"))\nctx.call_on_close(lambda: order.append(\"first-mid\"), priority=1.5)\nctx.call_on_close(lambda: order.append(\"second-mid\"), priority=1.5)\nctx.call_on_close(lambda: order.append(\"top\"), priority=2)\nctx.close()\n\nassert order == [\"top\", \"second-mid\", \"first-mid\"]\n```\n\n## Out of scope\n- Adding a `priority` parameter to `Context.with_resource`.\n- Changing the behavior of `Command`, `Group`, or parameter callbacks.\n\n## Constraints\n- Existing behaviour and existing tests must keep working.\n- No new dependencies.\n",
+ "test_path": "tests/test_kk_context_cleanup_callbacks.py",
+ "test_code": "import pytest\nimport click\n\n\n# covers: R1, R5\ndef test_call_on_close_signature_and_default(runner):\n    order = []\n    with click.Context(click.Command(\"app\")) as ctx:\n        res1 = ctx.call_on_close(lambda: order.append(\"a\"))\n        res2 = ctx.call_on_close(lambda: order.append(\"b\"), priority=0)\n        assert res1 is not None\n        assert res2 is not None\n\n    assert order == [\"b\", \"a\"]\n\n\n# covers: R2, R4\ndef test_priority_ordering(runner):\n    order = []\n    with click.Context(click.Command(\"app\")) as ctx:\n        ctx.call_on_close(lambda: order.append(\"zero\"), priority=0)\n        ctx.call_on_close(lambda: order.append(\"neg\"), priority=-5)\n        ctx.call_on_close(lambda: order.append(\"pos\"), priority=10)\n        ctx.call_on_close(lambda: order.append(\"float\"), priority=1.5)\n\n    assert order == [\"pos\", \"float\", \"zero\", \"neg\"]\n\n\n# covers: R3\ndef test_equal_priority_lifo(runner):\n    order = []\n    with click.Context(click.Command(\"app\")) as ctx:\n        ctx.call_on_close(lambda: order.append(\"first\"), priority=5)\n        ctx.call_on_close(lambda: order.append(\"second\"), priority=5)\n        ctx.call_on_close(lambda: order.append(\"third\"), priority=5)\n\n    assert order == [\"third\", \"second\", \"first\"]\n\n\n# covers: R6\ndef test_exception_propagation_and_cleanup_continuation(runner):\n    order = []\n    ctx = click.Context(click.Command(\"app\"))\n    ctx.call_on_close(lambda: order.append(\"after\"), priority=1)\n    ctx.call_on_close(lambda: (_ for _ in ()).throw(ValueError(\"boom\")), priority=2)\n    ctx.call_on_close(lambda: order.append(\"before\"), priority=3)\n\n    with pytest.raises(ValueError, match=\"boom\"):\n        ctx.close()\n\n    assert order == [\"before\", \"after\"]\n",
+ "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..e4b045b 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -336,7 +336,7 @@ class Context:\n     auto_envvar_prefix: str | None\n     color: bool | None\n     show_default: bool | None\n-    _close_callbacks: list[t.Callable[[], t.Any]]\n+    _close_callbacks: list[tuple[int | float, int, t.Callable[..., t.Any]]]\n     _depth: int\n     _parameter_source: dict[str, ParameterSource]\n     _param_default_explicit: dict[str, bool]\n@@ -678,7 +678,9 @@ class Context:\n         \"\"\"\n         return self._exit_stack.enter_context(context_manager)\n \n-    def call_on_close(self, f: t.Callable[..., t.Any]) -> t.Callable[..., t.Any]:\n+    def call_on_close(\n+        self, f: t.Callable[..., t.Any], priority: int | float = 0\n+    ) -> t.Callable[..., t.Any]:\n         \"\"\"Register a function to be called when the context tears down.\n \n         This can be used to close resources opened during the script\n@@ -687,8 +689,15 @@ class Context:\n         registered with :meth:`with_resource` instead.\n \n         :param f: The function to execute on teardown.\n+        :param priority: Callbacks with higher priority execute before\n+            callbacks with lower priority. Callbacks with equal priority\n+            execute in LIFO order. Defaults to 0.\n+\n+        .. versionchanged:: 8.5.2\n+            Added the ``priority`` parameter.\n         \"\"\"\n-        return self._exit_stack.callback(f)\n+        self._close_callbacks.append((priority, len(self._close_callbacks), f))\n+        return f\n \n     def close(self) -> None:\n         \"\"\"Invoke all close callbacks registered with\n@@ -709,10 +718,27 @@ class Context:\n \n         :return: Whatever ``exit_stack.__exit__()`` returns.\n         \"\"\"\n+        callbacks = self._close_callbacks\n+        self._close_callbacks = []\n+\n+        if callbacks:\n+            callbacks.sort(key=lambda item: (item[0], item[1]), reverse=True)\n+\n+        callback_exc_info = None\n+        for _, _, f in callbacks:\n+            try:\n+                f()\n+            except BaseException:\n+                if callback_exc_info is None:\n+                    callback_exc_info = sys.exc_info()\n+\n         exit_result = self._exit_stack.__exit__(exc_type, exc_value, tb)\n         # In case the context is reused, create a new exit stack.\n         self._exit_stack = ExitStack()\n \n+        if callback_exc_info is not None:\n+            raise callback_exc_info[1].with_traceback(callback_exc_info[2])\n+\n         return exit_result\n \n     @property\n",
+ "history": [
+  {
+   "stage": "statement",
+   "event": "draft",
+   "attempt": 1,
+   "passed": true,
+   "problems": []
+  },
+  {
+   "stage": "tests",
+   "event": "fairness",
+   "attempt": 1,
+   "passed": true,
+   "critique": ""
+  },
+  {
+   "stage": "tests",
+   "event": "fail_at_base",
+   "attempt": 1,
+   "f2p": [
+    "tests/test_kk_context_cleanup_callbacks.py::test_call_on_close_defaults_and_return",
+    "tests/test_kk_context_cleanup_callbacks.py::test_exception_propagation_and_cleanup_continuation",
+    "tests/test_kk_context_cleanup_callbacks.py::test_floats_and_integers_mixed_priority",
+    "tests/test_kk_context_cleanup_callbacks.py::test_priority_lifo_tie_breaking",
+    "tests/test_kk_context_cleanup_callbacks.py::test_priority_ordering_numeric",
+    "tests/test_kk_context_cleanup_callbacks.py::test_teardown_on_ctx_exit"
+   ],
+   "passing_at_base": [],
+   "collection_errors": [],
+   "critique": ""
+  },
+  {
+   "stage": "implement",
+   "event": "result",
+   "attempt": 1,
+   "passed": false,
+   "rounds": 4,
+   "failing": [
+    "tests/test_kk_context_cleanup_callbacks.py::test_exception_propagation_and_cleanup_continuation"
+   ],
+   "log": [
+    {
+     "round": 1,
+     "model": "gemini-3.6-flash",
+     "edits": 2,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_context_cleanup_callbacks.py::test_exception_propagation_and_cleanup_continuation"
+     ]
+    },
+    {
+     "round": 2,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 1,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_context_cleanup_callbacks.py::test_call_on_close_defaults_and_return",
+      "tests/test_kk_context_cleanup_callbacks.py::test_exception_propagation_and_cleanup_continuation",
+      "tests/test_kk_context_cleanup_callbacks.py::test_floats_and_integers_mixed_priority",
+      "tests/test_kk_context_cleanup_callbacks.py::test_priority_lifo_tie_breaking",
+      "tests/test_kk_context_cleanup_callbacks.py::test_priority_ordering_numeric",
+      "tests/test_kk_context_cleanup_callbacks.py::test_teardown_on_ctx_exit"
+     ]
+    },
+    {
+     "round": 3,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 2,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_context_cleanup_callbacks.py::test_exception_propagation_and_cleanup_continuation"
+     ]
+    },
+    {
+     "round": 4,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 2,
+     "apply_problems": [
+      "SEARCH block for src/click/core.py does not match the current file (starts with '_close_callbacks: list[t.Callable[..., t.Any]]')",
+      "SEARCH block for src/click/core.py does not match the current file (starts with 'def call_on_close(self, f: t.Callable[..., t.Any]) -> t.Callable[..., t.Any]:')"
+     ],
+     "f2p_failing": [
+      "tests/test_kk_context_cleanup_callbacks.py::test_exception_propagation_and_cleanup_continuation"
+     ]
+    }
+   ]
+  },
+  {
+   "stage": "tests",
+   "event": "fairness",
+   "attempt": 1,
+   "passed": true,
+   "critique": ""
+  },
+  {
+   "stage": "tests",
+   "event": "fail_at_base",
+   "attempt": 1,
+   "f2p": [
+    "tests/test_kk_context_cleanup_callbacks.py::test_call_on_close_signature_and_default",
+    "tests/test_kk_context_cleanup_callbacks.py::test_equal_priority_lifo",
+    "tests/test_kk_context_cleanup_callbacks.py::test_exception_propagation_and_cleanup_continuation",
+    "tests/test_kk_context_cleanup_callbacks.py::test_priority_ordering"
+   ],
+   "passing_at_base": [],
+   "collection_errors": [],
+   "critique": ""
+  },
+  {
+   "stage": "implement",
+   "event": "result",
+   "attempt": 2,
+   "passed": true,
+   "rounds": 1,
+   "failing": [],
+   "log": [
+    {
+     "round": 1,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 0,
+     "apply_problems": [
+      "no edit blocks found in the reply"
+     ],
+     "f2p_failing": [],
+     "p2p_broken": []
+    }
+   ]
+  },
+  {
+   "stage": "mutation",
+   "event": "report",
+   "attempt": 1,
+   "kill_rate": 1.0,
+   "killed": 12,
+   "survived": 0,
+   "invalid": 0,
+   "skipped_non_code": 5
+  },
+  {
+   "stage": "factory",
+   "event": "done",
+   "status": "passed",
+   "seconds": 80.5
+  }
+ ]
+}

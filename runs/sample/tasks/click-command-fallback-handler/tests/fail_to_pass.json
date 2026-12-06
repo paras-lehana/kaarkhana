@@ -1,0 +1,6 @@
+[
+ "tests/test_kk_command_fallback_handler.py::test_explicit_subcommand_precedence",
+ "tests/test_kk_command_fallback_handler.py::test_group_fallback_callable",
+ "tests/test_kk_command_fallback_handler.py::test_group_fallback_command_instance",
+ "tests/test_kk_command_fallback_handler.py::test_group_fallback_default"
+]

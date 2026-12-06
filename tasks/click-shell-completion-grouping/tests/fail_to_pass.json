@@ -1,0 +1,8 @@
+[
+ "tests/test_kk_shell_completion_grouping.py::test_completion_item_category_init_and_slots",
+ "tests/test_kk_shell_completion_grouping.py::test_fish_format_completion_with_category_and_help",
+ "tests/test_kk_shell_completion_grouping.py::test_fish_format_completion_with_category_no_help",
+ "tests/test_kk_shell_completion_grouping.py::test_zsh_format_completion_escapes_colons_with_category",
+ "tests/test_kk_shell_completion_grouping.py::test_zsh_format_completion_with_category_and_help",
+ "tests/test_kk_shell_completion_grouping.py::test_zsh_format_completion_with_category_no_help"
+]

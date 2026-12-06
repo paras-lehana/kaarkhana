@@ -1,0 +1,69 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..e4b045b 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -336,7 +336,7 @@ class Context:
+     auto_envvar_prefix: str | None
+     color: bool | None
+     show_default: bool | None
+-    _close_callbacks: list[t.Callable[[], t.Any]]
++    _close_callbacks: list[tuple[int | float, int, t.Callable[..., t.Any]]]
+     _depth: int
+     _parameter_source: dict[str, ParameterSource]
+     _param_default_explicit: dict[str, bool]
+@@ -678,7 +678,9 @@ class Context:
+         """
+         return self._exit_stack.enter_context(context_manager)
+ 
+-    def call_on_close(self, f: t.Callable[..., t.Any]) -> t.Callable[..., t.Any]:
++    def call_on_close(
++        self, f: t.Callable[..., t.Any], priority: int | float = 0
++    ) -> t.Callable[..., t.Any]:
+         """Register a function to be called when the context tears down.
+ 
+         This can be used to close resources opened during the script
+@@ -687,8 +689,15 @@ class Context:
+         registered with :meth:`with_resource` instead.
+ 
+         :param f: The function to execute on teardown.
++        :param priority: Callbacks with higher priority execute before
++            callbacks with lower priority. Callbacks with equal priority
++            execute in LIFO order. Defaults to 0.
++
++        .. versionchanged:: 8.5.2
++            Added the ``priority`` parameter.
+         """
+-        return self._exit_stack.callback(f)
++        self._close_callbacks.append((priority, len(self._close_callbacks), f))
++        return f
+ 
+     def close(self) -> None:
+         """Invoke all close callbacks registered with
+@@ -709,10 +718,27 @@ class Context:
+ 
+         :return: Whatever ``exit_stack.__exit__()`` returns.
+         """
++        callbacks = self._close_callbacks
++        self._close_callbacks = []
++
++        if callbacks:
++            callbacks.sort(key=lambda item: (item[0], item[1]), reverse=True)
++
++        callback_exc_info = None
++        for _, _, f in callbacks:
++            try:
++                f()
++            except BaseException:
++                if callback_exc_info is None:
++                    callback_exc_info = sys.exc_info()
++
+         exit_result = self._exit_stack.__exit__(exc_type, exc_value, tb)
+         # In case the context is reused, create a new exit stack.
+         self._exit_stack = ExitStack()
+ 
++        if callback_exc_info is not None:
++            raise callback_exc_info[1].with_traceback(callback_exc_info[2])
++
+         return exit_result
+ 
+     @property

@@ -1,0 +1,366 @@
+{
+  "task_name": "click-help-option-groups",
+  "status": "passed",
+  "repo": {
+    "slug": "pallets/click",
+    "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+    "base_ref": "8.5.1"
+  },
+  "candidate": {
+    "id": "help-option-groups",
+    "title": "Support section headings for option groups in help text",
+    "summary": "Allow options to specify a help_group string attribute so options in --help output are organized under custom titled sections instead of all appearing in a single 'Options' block.",
+    "subsystem": "help",
+    "change_kind": "output_format",
+    "surface": "help_text",
+    "public_api": [
+      "click.Option(help_group=...)"
+    ],
+    "files_likely": [
+      "src/click/core.py",
+      "src/click/formatting.py"
+    ],
+    "acceptance": [
+      "Options with help_group='Database Options' render under a 'Database Options:' section heading in help output.",
+      "Options without help_group continue to render under the standard 'Options:' heading.",
+      "Help sections preserve the relative order in which option groups are declared."
+    ],
+    "novelty_terms": [
+      "help_group"
+    ],
+    "difficulty": "M"
+  },
+  "gates": {
+    "G1_novelty": {
+      "name": "G1_novelty",
+      "passed": true,
+      "details": {
+        "terms": [
+          "help_group"
+        ],
+        "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+        "hits": {},
+        "nondeterministic": []
+      }
+    },
+    "G2_statement": {
+      "name": "G2_statement",
+      "passed": true,
+      "details": {
+        "requirements": [
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "R5"
+        ],
+        "words": 284,
+        "problems": []
+      }
+    },
+    "G8_fairness": {
+      "name": "G8_fairness",
+      "passed": true,
+      "details": {
+        "tests": [
+          {
+            "name": "test_option_help_group_init",
+            "covers": [
+              "R1"
+            ],
+            "verdict": "aligned",
+            "reason": "Verifies that Option accepts help_group and defaults to None as specified in R1."
+          },
+          {
+            "name": "test_help_group_rendering",
+            "covers": [
+              "R2",
+              "R3"
+            ],
+            "verdict": "aligned",
+            "reason": "Checks that help groups and standard options render correctly according to R2 and R3."
+          },
+          {
+            "name": "test_help_group_preserves_order",
+            "covers": [
+              "R4"
+            ],
+            "verdict": "aligned",
+            "reason": "Validates that option order within groups is preserved as stated in R4 and R5."
+          },
+          {
+            "name": "test_multiple_groups_and_standard_options",
+            "covers": [
+              "R5"
+            ],
+            "verdict": "aligned",
+            "reason": "Ensures multiple groups and standard options appear in the correct relative order per R5."
+          }
+        ],
+        "uncovered": [],
+        "judge_model": "gemini-3.5-flash-lite"
+      }
+    },
+    "G3_fail_at_base": {
+      "name": "G3_fail_at_base",
+      "passed": true,
+      "details": {
+        "f2p": [
+          "tests/test_kk_help_option_groups.py::test_help_group_preserves_order",
+          "tests/test_kk_help_option_groups.py::test_help_group_rendering",
+          "tests/test_kk_help_option_groups.py::test_multiple_groups_and_standard_options",
+          "tests/test_kk_help_option_groups.py::test_option_help_group_init"
+        ],
+        "passing_at_base": [],
+        "collection_errors": [],
+        "critique": ""
+      }
+    },
+    "G4_pass_with_patch": {
+      "name": "G4_pass_with_patch",
+      "passed": true,
+      "details": {
+        "f2p": 4,
+        "rounds": 2
+      }
+    },
+    "G5_no_regression": {
+      "name": "G5_no_regression",
+      "passed": true,
+      "details": {
+        "p2p": 2434
+      }
+    },
+    "G7_mutation": {
+      "name": "G7_mutation",
+      "passed": true,
+      "details": {
+        "total": 12,
+        "killed": 12,
+        "survived": 0,
+        "invalid": 0,
+        "kill_rate": 1.0,
+        "results": [
+          {
+            "id": "m01",
+            "operator": "drop_stmt",
+            "file": "src/click/core.py",
+            "line_in_patch": 10,
+            "original": "groups: dict[str | None, list[tuple[str, str]]] = {}",
+            "mutated": "pass",
+            "outcome": "killed"
+          },
+          {
+            "id": "m02",
+            "operator": "drop_stmt",
+            "file": "src/click/core.py",
+            "line_in_patch": 11,
+            "original": "group_order: list[str] = []",
+            "mutated": "pass",
+            "outcome": "killed"
+          },
+          {
+            "id": "m03",
+            "operator": "drop_stmt",
+            "file": "src/click/core.py",
+            "line_in_patch": 19,
+            "original": "group = getattr(param, \"help_group\", None)",
+            "mutated": "pass",
+            "outcome": "killed"
+          },
+          {
+            "id": "m04",
+            "operator": "cmp_flip",
+            "file": "src/click/core.py",
+            "line_in_patch": 20,
+            "original": "if group not in groups:",
+            "mutated": "if group in groups:",
+            "outcome": "killed"
+          },
+          {
+            "id": "m05",
+            "operator": "negate_cond",
+            "file": "src/click/core.py",
+            "line_in_patch": 20,
+            "original": "if group not in groups:",
+            "mutated": "if not (group not in groups):",
+            "outcome": "killed"
+          },
+          {
+            "id": "m06",
+            "operator": "drop_stmt",
+            "file": "src/click/core.py",
+            "line_in_patch": 21,
+            "original": "groups[group] = []",
+            "mutated": "pass",
+            "outcome": "killed"
+          },
+          {
+            "id": "m07",
+            "operator": "cmp_flip",
+            "file": "src/click/core.py",
+            "line_in_patch": 22,
+            "original": "if group is not None:",
+            "mutated": "if group is None:",
+            "outcome": "killed"
+          },
+          {
+            "id": "m08",
+            "operator": "negate_cond",
+            "file": "src/click/core.py",
+            "line_in_patch": 22,
+            "original": "if group is not None:",
+            "mutated": "if not (group is not None):",
+            "outcome": "killed"
+          },
+          {
+            "id": "m09",
+            "operator": "drop_stmt",
+            "file": "src/click/core.py",
+            "line_in_patch": 23,
+            "original": "group_order.append(group)",
+            "mutated": "pass",
+            "outcome": "killed"
+          },
+          {
+            "id": "m10",
+            "operator": "drop_stmt",
+            "file": "src/click/core.py",
+            "line_in_patch": 24,
+            "original": "groups[group].append(rv)",
+            "mutated": "pass",
+            "outcome": "killed"
+          },
+          {
+            "id": "m11",
+            "operator": "cmp_flip",
+            "file": "src/click/core.py",
+            "line_in_patch": 30,
+            "original": "if None in groups:",
+            "mutated": "if None not in groups:",
+            "outcome": "killed"
+          },
+          {
+            "id": "m12",
+            "operator": "negate_cond",
+            "file": "src/click/core.py",
+            "line_in_patch": 30,
+            "original": "if None in groups:",
+            "mutated": "if not (None in groups):",
+            "outcome": "killed"
+          }
+        ],
+        "skipped_non_code": [],
+        "threshold": 0.6
+      }
+    },
+    "G6_stability": {
+      "name": "G6_stability",
+      "passed": true,
+      "details": {
+        "repeats": [
+          {
+            "base_all_fail": true,
+            "patched_f2p_pass": true,
+            "patched_p2p_pass": true
+          },
+          {
+            "base_all_fail": true,
+            "patched_f2p_pass": true,
+            "patched_p2p_pass": true
+          }
+        ]
+      }
+    }
+  },
+  "fail_to_pass": [
+    "tests/test_kk_help_option_groups.py::test_help_group_preserves_order",
+    "tests/test_kk_help_option_groups.py::test_help_group_rendering",
+    "tests/test_kk_help_option_groups.py::test_multiple_groups_and_standard_options",
+    "tests/test_kk_help_option_groups.py::test_option_help_group_init"
+  ],
+  "pass_to_pass_count": 2434,
+  "history": [
+    {
+      "stage": "statement",
+      "event": "draft",
+      "attempt": 1,
+      "passed": true,
+      "problems": []
+    },
+    {
+      "stage": "tests",
+      "event": "fairness",
+      "attempt": 1,
+      "passed": true,
+      "critique": ""
+    },
+    {
+      "stage": "tests",
+      "event": "fail_at_base",
+      "attempt": 1,
+      "f2p": [
+        "tests/test_kk_help_option_groups.py::test_help_group_preserves_order",
+        "tests/test_kk_help_option_groups.py::test_help_group_rendering",
+        "tests/test_kk_help_option_groups.py::test_multiple_groups_and_standard_options",
+        "tests/test_kk_help_option_groups.py::test_option_help_group_init"
+      ],
+      "passing_at_base": [],
+      "collection_errors": [],
+      "critique": ""
+    },
+    {
+      "stage": "implement",
+      "event": "result",
+      "attempt": 1,
+      "passed": true,
+      "rounds": 2,
+      "failing": [],
+      "log": [
+        {
+          "round": 1,
+          "model": "gemini-3.5-flash-lite",
+          "edits": 5,
+          "apply_problems": [
+            "SEARCH block for src/click/core.py does not match the current file (starts with 'class Option(Parameter):')"
+          ],
+          "f2p_failing": [],
+          "p2p_broken": [
+            "tests/test_info_dict.py::test_command[Command]",
+            "tests/test_info_dict.py::test_command[Group]",
+            "tests/test_info_dict.py::test_command[Nested Group]",
+            "tests/test_info_dict.py::test_context",
+            "tests/test_info_dict.py::test_parameter[Flag Option]",
+            "tests/test_info_dict.py::test_parameter[Option]"
+          ]
+        },
+        {
+          "round": 2,
+          "model": "gemini-3.5-flash-lite",
+          "edits": 1,
+          "apply_problems": [],
+          "f2p_failing": [],
+          "p2p_broken": []
+        }
+      ]
+    },
+    {
+      "stage": "mutation",
+      "event": "report",
+      "attempt": 1,
+      "kill_rate": 1.0,
+      "killed": 12,
+      "survived": 0,
+      "invalid": 0,
+      "skipped_non_code": 0
+    },
+    {
+      "stage": "factory",
+      "event": "done",
+      "status": "passed"
+    }
+  ],
+  "evidence": {
+    "run_id": "sample"
+  }
+}

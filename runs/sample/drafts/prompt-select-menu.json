@@ -1,0 +1,325 @@
+{
+ "task": "click-prompt-select-menu",
+ "status": "rejected",
+ "candidate": {
+  "id": "prompt-select-menu",
+  "title": "Add prompt_select function for choosing items from a list",
+  "summary": "Introduce click.prompt_select() to present a numbered menu of choices to the user in interactive terminal sessions. The user inputs a choice index or exact value, and the function returns the selected item.",
+  "subsystem": "termui",
+  "change_kind": "new_api",
+  "surface": "interactive_prompt",
+  "public_api": [
+   "click.prompt_select"
+  ],
+  "files_likely": [
+   "src/click/termui.py",
+   "src/click/__init__.py"
+  ],
+  "acceptance": [
+   "prompt_select('Pick a color', ['red', 'green', 'blue']) renders numbered options '1) red', '2) green', '3) blue'.",
+   "Entering '2' returns 'green'.",
+   "Entering an invalid index re-prompts until a valid choice is submitted.",
+   "Passing default allows pressing Enter to pick the default option."
+  ],
+  "novelty_terms": [
+   "prompt_select"
+  ],
+  "difficulty": "M"
+ },
+ "gates": {
+  "G1_novelty": {
+   "name": "G1_novelty",
+   "passed": true,
+   "details": {
+    "terms": [
+     "prompt_select"
+    ],
+    "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+    "hits": {},
+    "nondeterministic": []
+   },
+   "seconds": 0.02
+  },
+  "G2_statement": {
+   "name": "G2_statement",
+   "passed": true,
+   "details": {
+    "requirements": [
+     "R1",
+     "R2",
+     "R3",
+     "R4",
+     "R5",
+     "R6"
+    ],
+    "words": 319,
+    "problems": []
+   },
+   "seconds": 0.0
+  },
+  "G8_fairness": {
+   "name": "G8_fairness",
+   "passed": true,
+   "details": {
+    "tests": [
+     {
+      "name": "test_prompt_select_formatting",
+      "covers": [
+       "R1"
+      ],
+      "verdict": "aligned",
+      "reason": "Verifies that the prompt text, choices format, and prompt suffix are correctly displayed as specified in R1."
+     },
+     {
+      "name": "test_prompt_select_by_index",
+      "covers": [
+       "R2"
+      ],
+      "verdict": "aligned",
+      "reason": "Verifies that entering a valid 1-indexed choice number returns the corresponding item."
+     },
+     {
+      "name": "test_prompt_select_by_value",
+      "covers": [
+       "R3"
+      ],
+      "verdict": "aligned",
+      "reason": "Verifies that entering the exact string value of a choice returns that item."
+     },
+     {
+      "name": "test_prompt_select_default",
+      "covers": [
+       "R4"
+      ],
+      "verdict": "aligned",
+      "reason": "Verifies that pressing Enter without input returns the default value when provided."
+     },
+     {
+      "name": "test_prompt_select_invalid_then_valid",
+      "covers": [
+       "R5"
+      ],
+      "verdict": "aligned",
+      "reason": "Verifies that invalid inputs cause re-prompting until a valid choice is submitted."
+     },
+     {
+      "name": "test_prompt_select_abort_eof",
+      "covers": [
+       "R6"
+      ],
+      "verdict": "aligned",
+      "reason": "Verifies that EOF input raises a click.Abort exception as required by R6."
+     }
+    ],
+    "uncovered": [],
+    "judge_model": "gemini-3.5-flash-lite"
+   },
+   "seconds": 0.0
+  },
+  "G3_fail_at_base": {
+   "name": "G3_fail_at_base",
+   "passed": true,
+   "details": {
+    "f2p": [
+     "tests/test_kk_prompt_select_menu.py::test_prompt_select_abort_eof",
+     "tests/test_kk_prompt_select_menu.py::test_prompt_select_by_index",
+     "tests/test_kk_prompt_select_menu.py::test_prompt_select_by_value",
+     "tests/test_kk_prompt_select_menu.py::test_prompt_select_default",
+     "tests/test_kk_prompt_select_menu.py::test_prompt_select_formatting",
+     "tests/test_kk_prompt_select_menu.py::test_prompt_select_invalid_then_valid"
+    ],
+    "passing_at_base": [],
+    "collection_errors": [],
+    "critique": ""
+   },
+   "seconds": 1.18
+  },
+  "G4_pass_with_patch": {
+   "name": "G4_pass_with_patch",
+   "passed": false,
+   "details": {
+    "failing": [
+     "tests/test_kk_prompt_select_menu.py::test_prompt_select_abort_eof"
+    ],
+    "rounds": 4
+   },
+   "seconds": 0.0
+  }
+ },
+ "f2p": [
+  "tests/test_kk_prompt_select_menu.py::test_prompt_select_abort_eof",
+  "tests/test_kk_prompt_select_menu.py::test_prompt_select_by_index",
+  "tests/test_kk_prompt_select_menu.py::test_prompt_select_by_value",
+  "tests/test_kk_prompt_select_menu.py::test_prompt_select_default",
+  "tests/test_kk_prompt_select_menu.py::test_prompt_select_formatting",
+  "tests/test_kk_prompt_select_menu.py::test_prompt_select_invalid_then_valid"
+ ],
+ "instruction": "# Add prompt_select function for choosing items from a list\n\n## Context\nCommand-line users often need to select a single option from a list of choices via an interactive numbered menu, which improves usability and reduces typo errors compared to free-form text entry.\n\n## Requirements\nR1. The function `prompt_select(text, choices, default=None, prompt_suffix=\": \", show_default=True, err=False)` displays the given prompt text followed by a numbered list of choices where each choice is formatted as index number followed by a parenthesis, space, and the choice representation (e.g., `1) red`), and ends with the prompt suffix.\nR2. When the user enters a valid index number corresponding to a choice (1-indexed), the function returns the corresponding choice item from the list.\nR3. When the user enters the exact string value of one of the choices, the function returns that choice item.\nR4. If `default` is provided, pressing Enter without typing input returns the default value, and the prompt displays the default choice index or value according to `show_default`.\nR5. Entering an invalid index, unrecognized value, or blank input when no default is set causes the function to print an error message via `echo` and re-prompt the user until a valid choice is submitted.\nR6. If the user interrupts the prompt via KeyboardInterrupt or EOFError, the function catches it and raises an `Abort` exception.\n\n## Public API\n- `click.prompt_select` added to `src/click/termui.py` and exported from `click/__init__.py`.\n\n## Examples\n```python\nimport click\n\n# Present a menu and pick by number\ncolor = click.prompt_select(\"Pick a color\", [\"red\", \"green\", \"blue\"])\n# User inputs \"2\" -> returns \"green\"\n\n# Present a menu with a default\nsize = click.prompt_select(\"Pick size\", [\"sm\", \"md\", \"lg\"], default=\"md\")\n# User presses Enter -> returns \"md\"\n```\n\n## Out of scope\n- Multi-selection menus or pagination for long lists of choices.\n- Arrow-key navigation or interactive terminal cursor manipulation.\n\n## Constraints\n- Existing behaviour and existing tests must keep working.\n- No new dependencies.\n",
+ "test_path": "tests/test_kk_prompt_select_menu.py",
+ "test_code": "import pytest\nimport click\n\n\n# covers: R1\ndef test_prompt_select_formatting(runner):\n    prompt_select = getattr(click, \"prompt_select\")\n\n    @click.command()\n    def cli():\n        val = prompt_select(\"Pick a flavor\", [\"vanilla\", \"chocolate\"], prompt_suffix=\": \", show_default=False)\n        click.echo(f\"Selected: {val}\")\n\n    result = runner.invoke(cli, input=\"1\\n\")\n    assert not result.exception\n    assert \"Pick a flavor\" in result.output\n    assert \"1) vanilla\" in result.output\n    assert \"2) chocolate\" in result.output\n    assert \"Selected: vanilla\" in result.output\n\n\n# covers: R2\ndef test_prompt_select_by_index(runner):\n    prompt_select = getattr(click, \"prompt_select\")\n\n    @click.command()\n    def cli():\n        val = prompt_select(\"Choose\", [\"apple\", \"banana\", \"cherry\"])\n        click.echo(val)\n\n    result = runner.invoke(cli, input=\"2\\n\")\n    assert not result.exception\n    assert \"banana\" in result.output\n\n\n# covers: R3\ndef test_prompt_select_by_value(runner):\n    prompt_select = getattr(click, \"prompt_select\")\n\n    @click.command()\n    def cli():\n        val = prompt_select(\"Choose\", [\"apple\", \"banana\", \"cherry\"])\n        click.echo(val)\n\n    result = runner.invoke(cli, input=\"cherry\\n\")\n    assert not result.exception\n    assert \"cherry\" in result.output\n\n\n# covers: R4\ndef test_prompt_select_default(runner):\n    prompt_select = getattr(click, \"prompt_select\")\n\n    @click.command()\n    def cli():\n        val = prompt_select(\"Choose\", [\"sm\", \"md\", \"lg\"], default=\"md\")\n        click.echo(val)\n\n    result = runner.invoke(cli, input=\"\\n\")\n    assert not result.exception\n    assert \"md\" in result.output\n\n\n# covers: R5\ndef test_prompt_select_invalid_then_valid(runner):\n    prompt_select = getattr(click, \"prompt_select\")\n\n    @click.command()\n    def cli():\n        val = prompt_select(\"Choose\", [\"a\", \"b\"], show_default=False)\n        click.echo(val)\n\n    result = runner.invoke(cli, input=\"99\\ninvalid\\n1\\n\")\n    assert not result.exception\n    assert \"a\" in result.output\n\n\n# covers: R6\ndef test_prompt_select_abort_eof(runner):\n    prompt_select = getattr(click, \"prompt_select\")\n\n    @click.command()\n    def cli():\n        prompt_select(\"Choose\", [\"a\", \"b\"])\n\n    result = runner.invoke(cli, input=\"\")\n    assert result.exit_code != 0\n    assert isinstance(result.exception, click.Abort)\n",
+ "patch": "",
+ "history": [
+  {
+   "stage": "statement",
+   "event": "draft",
+   "attempt": 1,
+   "passed": true,
+   "problems": []
+  },
+  {
+   "stage": "tests",
+   "event": "fairness",
+   "attempt": 1,
+   "passed": true,
+   "critique": ""
+  },
+  {
+   "stage": "tests",
+   "event": "fail_at_base",
+   "attempt": 1,
+   "f2p": [
+    "tests/test_kk_prompt_select_menu.py::test_prompt_select_abort_eof",
+    "tests/test_kk_prompt_select_menu.py::test_prompt_select_by_index",
+    "tests/test_kk_prompt_select_menu.py::test_prompt_select_by_value",
+    "tests/test_kk_prompt_select_menu.py::test_prompt_select_default",
+    "tests/test_kk_prompt_select_menu.py::test_prompt_select_formatting",
+    "tests/test_kk_prompt_select_menu.py::test_prompt_select_invalid_then_valid"
+   ],
+   "passing_at_base": [],
+   "collection_errors": [],
+   "critique": ""
+  },
+  {
+   "stage": "implement",
+   "event": "result",
+   "attempt": 1,
+   "passed": false,
+   "rounds": 4,
+   "failing": [
+    "tests/test_kk_prompt_select_menu.py::test_prompt_select_abort_eof"
+   ],
+   "log": [
+    {
+     "round": 1,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 2,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_prompt_select_menu.py::test_prompt_select_abort_eof"
+     ]
+    },
+    {
+     "round": 2,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 1,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_prompt_select_menu.py::test_prompt_select_abort_eof"
+     ]
+    },
+    {
+     "round": 3,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 1,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_prompt_select_menu.py::test_prompt_select_abort_eof"
+     ]
+    },
+    {
+     "round": 4,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 1,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_prompt_select_menu.py::test_prompt_select_abort_eof"
+     ]
+    }
+   ]
+  },
+  {
+   "stage": "tests",
+   "event": "fairness",
+   "attempt": 1,
+   "passed": true,
+   "critique": ""
+  },
+  {
+   "stage": "tests",
+   "event": "fail_at_base",
+   "attempt": 1,
+   "f2p": [
+    "tests/test_kk_prompt_select_menu.py::test_prompt_select_abort_eof",
+    "tests/test_kk_prompt_select_menu.py::test_prompt_select_by_index",
+    "tests/test_kk_prompt_select_menu.py::test_prompt_select_by_value",
+    "tests/test_kk_prompt_select_menu.py::test_prompt_select_default",
+    "tests/test_kk_prompt_select_menu.py::test_prompt_select_formatting",
+    "tests/test_kk_prompt_select_menu.py::test_prompt_select_invalid_then_valid"
+   ],
+   "passing_at_base": [],
+   "collection_errors": [],
+   "critique": ""
+  },
+  {
+   "stage": "implement",
+   "event": "result",
+   "attempt": 2,
+   "passed": false,
+   "rounds": 4,
+   "failing": [
+    "tests/test_kk_prompt_select_menu.py::test_prompt_select_abort_eof"
+   ],
+   "log": [
+    {
+     "round": 1,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 0,
+     "apply_problems": [
+      "no edit blocks found in the reply"
+     ],
+     "f2p_failing": [
+      "tests/test_kk_prompt_select_menu.py::test_prompt_select_abort_eof"
+     ]
+    },
+    {
+     "round": 2,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 1,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_prompt_select_menu.py::test_prompt_select_abort_eof"
+     ]
+    },
+    {
+     "round": 3,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 1,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_prompt_select_menu.py::test_prompt_select_abort_eof"
+     ]
+    },
+    {
+     "round": 4,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 1,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_prompt_select_menu.py::test_prompt_select_abort_eof"
+     ]
+    }
+   ]
+  },
+  {
+   "stage": "factory",
+   "event": "rejected",
+   "reason": "G4/G5: no implementation passed all feature tests without regressions; still failing ['test_prompt_select_abort_eof']"
+  },
+  {
+   "stage": "factory",
+   "event": "done",
+   "status": "rejected",
+   "seconds": 15.5
+  }
+ ]
+}

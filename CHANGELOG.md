@@ -22,4 +22,8 @@ First release, for the Innodata AI Hackathon 2026 (Track 1, Coding Task Factory)
   valid mutant (one task had passed with zero).
 - Deterministic prompts: test-runner output is masked inside the workbench before it is cut or quoted; a record run
   stores every answer it served under the request's own key; replay is exact-only.
+- History events lose their wall-clock seconds in the package too (the strict replay found the last one);
+  `python -m kaarkhana package` rebuilds a run's shipped packages from its draft records, with no model or Docker.
+- Workbench commands pin `PYTHONHASHSEED=0` (pytest printed dict differences in hash order, so the same failure read
+  differently per run); record mode's look-alike lookup skips pytest's `E` detail lines and prefers the newest answer.
 - `runs/<id>/report.html` evidence page per run; `python -m kaarkhana validate` runs the Harbor nop/oracle matrix.

@@ -1,0 +1,507 @@
+{
+ "task": "click-prompt-mask-char",
+ "status": "rejected",
+ "candidate": {
+  "id": "prompt-mask-char",
+  "title": "Support hide_input_char in prompt for custom password masking",
+  "summary": "Add hide_input_char option to click.prompt() and Option(hide_input_char=...). When hide_input=True, if hide_input_char is set (e.g. '*'), typed characters are masked with that character instead of being hidden completely.",
+  "subsystem": "termui",
+  "change_kind": "output_format",
+  "surface": "interactive_prompt",
+  "public_api": [
+   "click.prompt(hide_input_char=...)",
+   "click.Option(hide_input_char=...)"
+  ],
+  "files_likely": [
+   "src/click/termui.py",
+   "src/click/core.py"
+  ],
+  "acceptance": [
+   "prompt('Password', hide_input=True, hide_input_char='*') echoes '*' per typed character in raw terminal mode.",
+   "When hide_input_char is None (default), standard silent hidden input behavior is preserved."
+  ],
+  "novelty_terms": [
+   "hide_input_char"
+  ],
+  "difficulty": "M"
+ },
+ "gates": {
+  "G1_novelty": {
+   "name": "G1_novelty",
+   "passed": true,
+   "details": {
+    "terms": [
+     "hide_input_char"
+    ],
+    "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+    "hits": {},
+    "nondeterministic": []
+   },
+   "seconds": 0.02
+  },
+  "G2_statement": {
+   "name": "G2_statement",
+   "passed": true,
+   "details": {
+    "requirements": [
+     "R1",
+     "R2",
+     "R3",
+     "R4"
+    ],
+    "words": 247,
+    "problems": []
+   },
+   "seconds": 0.0
+  },
+  "G8_fairness": {
+   "name": "G8_fairness",
+   "passed": true,
+   "details": {
+    "tests": [
+     {
+      "name": "test_prompt_hide_input_char_basic",
+      "covers": [
+       "R1",
+       "R3"
+      ],
+      "verdict": "aligned",
+      "reason": "The test correctly verifies that hide_input=True with hide_input_char works and that mask characters appear in the output."
+     },
+     {
+      "name": "test_prompt_hide_input_char_default_none",
+      "covers": [
+       "R3"
+      ],
+      "verdict": "aligned",
+      "reason": "The test correctly verifies that when hide_input_char is not provided (defaults to None), standard hide_input behavior works."
+     },
+     {
+      "name": "test_option_hide_input_char_integration",
+      "covers": [
+       "R2"
+      ],
+      "verdict": "aligned",
+      "reason": "The test correctly verifies click.Option integration with hide_input_char."
+     },
+     {
+      "name": "test_prompt_raw_terminal_masking",
+      "covers": [
+       "R4"
+      ],
+      "verdict": "aligned",
+      "reason": "The test directly verifies raw terminal masking output per character as specified in R4."
+     },
+     {
+      "name": "test_prompt_hide_input_char_newline_handling",
+      "covers": [
+       "R1",
+       "R4"
+      ],
+      "verdict": "aligned",
+      "reason": "The test verifies proper newline termination and echoing behavior matching R1 and R4."
+     }
+    ],
+    "uncovered": [],
+    "judge_model": "gemini-3.5-flash-lite"
+   },
+   "seconds": 0.0
+  },
+  "G3_fail_at_base": {
+   "name": "G3_fail_at_base",
+   "passed": true,
+   "details": {
+    "f2p": [
+     "tests/test_kk_prompt_mask_char.py::test_option_hide_input_char_integration",
+     "tests/test_kk_prompt_mask_char.py::test_prompt_hide_input_char_basic",
+     "tests/test_kk_prompt_mask_char.py::test_prompt_raw_terminal_masking"
+    ],
+    "passing_at_base": [
+     "tests/test_kk_prompt_mask_char.py::test_prompt_hide_input_char_default_none"
+    ],
+    "collection_errors": [],
+    "critique": ""
+   },
+   "seconds": 1.17
+  },
+  "G4_pass_with_patch": {
+   "name": "G4_pass_with_patch",
+   "passed": true,
+   "details": {
+    "f2p": 3,
+    "rounds": 3
+   },
+   "seconds": 0.0
+  },
+  "G5_no_regression": {
+   "name": "G5_no_regression",
+   "passed": true,
+   "details": {
+    "p2p": 2434
+   },
+   "seconds": 0.0
+  },
+  "G7_mutation": {
+   "name": "G7_mutation",
+   "passed": false,
+   "details": {
+    "total": 12,
+    "killed": 5,
+    "survived": 7,
+    "invalid": 0,
+    "kill_rate": 0.4166666666666667,
+    "results": [
+     {
+      "id": "m01",
+      "operator": "drop_stmt",
+      "file": "src/click/core.py",
+      "line_in_patch": 35,
+      "original": "self.hide_input_char = hide_input_char",
+      "mutated": "pass",
+      "outcome": "killed"
+     },
+     {
+      "id": "m02",
+      "operator": "cmp_flip",
+      "file": "src/click/termui.py",
+      "line_in_patch": 97,
+      "original": "if hide_input and hide_input_char is not None:",
+      "mutated": "if hide_input and hide_input_char is None:",
+      "outcome": "killed"
+     },
+     {
+      "id": "m03",
+      "operator": "negate_cond",
+      "file": "src/click/termui.py",
+      "line_in_patch": 99,
+      "original": "if _compat.should_strip_ansi(stream, resolve_color_default()):",
+      "mutated": "if not (_compat.should_strip_ansi(stream, resolve_color_default())):",
+      "outcome": "survived"
+     },
+     {
+      "id": "m04",
+      "operator": "bool_flip",
+      "file": "src/click/termui.py",
+      "line_in_patch": 101,
+      "original": "echo(text, nl=False, err=err)",
+      "mutated": "echo(text, nl=True, err=err)",
+      "outcome": "survived"
+     },
+     {
+      "id": "m05",
+      "operator": "negate_cond",
+      "file": "src/click/termui.py",
+      "line_in_patch": 102,
+      "original": "if isatty(sys.stdin):",
+      "mutated": "if not (isatty(sys.stdin)):",
+      "outcome": "killed"
+     },
+     {
+      "id": "m06",
+      "operator": "bool_flip",
+      "file": "src/click/termui.py",
+      "line_in_patch": 106,
+      "original": "while True:",
+      "mutated": "while False:",
+      "outcome": "survived"
+     },
+     {
+      "id": "m07",
+      "operator": "cmp_flip",
+      "file": "src/click/termui.py",
+      "line_in_patch": 108,
+      "original": "if not char or char in (\"\\r\", \"\\n\"):",
+      "mutated": "if not char or char not in (\"\\r\", \"\\n\"):",
+      "outcome": "survived"
+     },
+     {
+      "id": "m08",
+      "operator": "drop_raise",
+      "file": "src/click/termui.py",
+      "line_in_patch": 120,
+      "original": "raise Abort() from None",
+      "mutated": "pass",
+      "outcome": "survived"
+     },
+     {
+      "id": "m09",
+      "operator": "return_none",
+      "file": "src/click/termui.py",
+      "line_in_patch": 121,
+      "original": "return \"\".join(chars)",
+      "mutated": "return None",
+      "outcome": "survived"
+     },
+     {
+      "id": "m10",
+      "operator": "const_tweak",
+      "file": "src/click/termui.py",
+      "line_in_patch": 126,
+      "original": "char = sys.stdin.read(1)",
+      "mutated": "char = sys.stdin.read(2)",
+      "outcome": "killed"
+     },
+     {
+      "id": "m11",
+      "operator": "drop_raise",
+      "file": "src/click/termui.py",
+      "line_in_patch": 143,
+      "original": "raise Abort() from None",
+      "mutated": "pass",
+      "outcome": "survived"
+     },
+     {
+      "id": "m12",
+      "operator": "return_none",
+      "file": "src/click/termui.py",
+      "line_in_patch": 144,
+      "original": "return \"\".join(chars)",
+      "mutated": "return None",
+      "outcome": "killed"
+     }
+    ],
+    "skipped_non_code": [
+     ":param hide_input_char: When ``hide_input`` is ``True``, echo this",
+     "character for each typed character instead of hiding input",
+     "completely."
+    ],
+    "threshold": 0.6
+   },
+   "seconds": 104.19
+  }
+ },
+ "f2p": [
+  "tests/test_kk_prompt_mask_char.py::test_option_hide_input_char_integration",
+  "tests/test_kk_prompt_mask_char.py::test_prompt_hide_input_char_basic",
+  "tests/test_kk_prompt_mask_char.py::test_prompt_hide_input_char_newline_handling",
+  "tests/test_kk_prompt_mask_char.py::test_prompt_raw_terminal_masking"
+ ],
+ "instruction": "# Support hide_input_char in prompt for custom password masking\n\n## Context\nCommand-line applications asking for sensitive input like passwords often want to visually indicate typed characters using a mask character (such as `*`) instead of completely suppressing terminal output.\n\n## Requirements\nR1. `click.prompt` accepts an optional `hide_input_char` keyword argument (default `None`). When `hide_input=True` and `hide_input_char` is set to a non-`None` string, character echoing uses `hide_input_char` instead of complete silent input hiding.\nR2. `click.Option` accepts an optional `hide_input_char` keyword argument (default `None`), which is passed to `click.prompt` when prompting for option values.\nR3. When `hide_input_char` is `None` (the default), existing `hide_input` masking and prompt behavior remains completely unchanged.\nR4. In raw terminal mode when `hide_input=True` and `hide_input_char` is set (e.g. `'*'`), typing characters echoes one instance of `hide_input_char` per typed character.\n\n## Public API\n- `click.prompt(text, default=None, hide_input=False, confirmation_prompt=False, type=None, value_proc=None, prompt_suffix=\": \", show_default=True, err=False, show_choices=True, hide_input_char=None)`\n- `click.Option(param_decls=None, show_default=None, prompt=False, confirmation_prompt=False, prompt_required=True, hide_input=False, is_flag=None, flag_value=None, multiple=False, count=False, allow_from_autoenv=True, type=None, help=None, hidden=False, show_choices=True, show_envvar=False, hide_input_char=None, **attrs)`\n\nBoth parameter additions are also importable from the top-level `click` module.\n\n## Examples\n```python\nimport click\n\n# Direct prompt with custom mask character\npassword = click.prompt(\"Password\", hide_input=True, hide_input_char=\"*\")\n\n# CLI option with prompt masking\n@click.command()\n@click.option(\"--password\", prompt=True, hide_input=True, hide_input_char=\"*\")\ndef cli(password):\n    click.echo(f\"Length: {len(password)}\")\n```\n\n## Out of scope\n- Changing input masking behavior when `hide_input` is `False`.\n- Multi-character mask strings (masking expects a single character string).\n\n## Constraints\n- Existing behaviour and existing tests must keep working.\n- No new dependencies.\n",
+ "test_path": "tests/test_kk_prompt_mask_char.py",
+ "test_code": "import click\nimport pytest\n\n\n# covers: R1, R3\ndef test_prompt_hide_input_char_basic(runner):\n    prompt_func = getattr(click, \"prompt\")\n\n    @click.command()\n    def cli():\n        val = prompt_func(\"Password\", hide_input=True, hide_input_char=\"*\")\n        click.echo(f\"Value: {val}\")\n\n    result = runner.invoke(cli, input=\"secret\\n\")\n    assert not result.exception\n    assert \"Value: secret\" in result.output\n    # Should show mask characters instead of nothing\n    assert \"*\" in result.output\n\n\n# covers: R3\ndef test_prompt_hide_input_char_default_none(runner):\n    prompt_func = getattr(click, \"prompt\")\n\n    @click.command()\n    def cli():\n        val = prompt_func(\"Password\", hide_input=True)\n        click.echo(f\"Value: {val}\")\n\n    result = runner.invoke(cli, input=\"secret\\n\")\n    assert not result.exception\n    assert \"Value: secret\" in result.output\n\n\n# covers: R2\ndef test_option_hide_input_char_integration(runner):\n    option_class = getattr(click, \"Option\")\n\n    @click.command()\n    @click.option(\"--password\", prompt=True, hide_input=True, hide_input_char=\"*\")\n    def cli(password):\n        click.echo(f\"Length: {len(password)}\")\n\n    result = runner.invoke(cli, input=\"secret\\n\")\n    assert not result.exception\n    assert \"Length: 6\" in result.output\n    assert \"*\" in result.output\n\n\n# covers: R4\ndef test_prompt_raw_terminal_masking(runner):\n    prompt_func = getattr(click, \"prompt\")\n\n    @click.command()\n    def cli():\n        val = prompt_func(\"Password\", hide_input=True, hide_input_char=\"#\")\n        click.echo(f\"Val: {val}\")\n\n    # CliRunner simulates a terminal where input is echoed\n    result = runner.invoke(cli, input=\"abc\\n\")\n    assert not result.exception\n    assert \"Val: abc\" in result.output\n    assert \"###\" in result.output\n\n\n# covers: R1, R4\ndef test_prompt_hide_input_char_newline_handling(runner):\n    prompt_func = getattr(click, \"prompt\")\n\n    @click.command()\n    def cli():\n        val = prompt_func(\"Password\", hide_input=True, hide_input_char=\"*\")\n        click.echo(f\"Val: {val}\")\n\n    # Ensure that pressing enter/newline correctly terminates the prompt\n    result = runner.invoke(cli, input=\"ab\\n\")\n    assert not result.exception\n    assert \"Val: ab\" in result.output\n    assert \"**\" in result.output\n    # Newline should not cause infinite loops or immediate abort\n    assert result.exit_code == 0\n",
+ "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..57ac4e9 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -2916,6 +2916,9 @@ class Option(Parameter):\n         without a value.\n     :param hide_input: If this is ``True`` then the input on the prompt\n         will be hidden from the user. This is useful for password input.\n+    :param hide_input_char: When ``hide_input`` is ``True``, echo this\n+        character for each typed character instead of hiding input\n+        completely.\n     :param is_flag: forces this option to act as a flag.  The default is\n                     auto detection.\n     :param flag_value: which value should be used for this flag if it's\n@@ -2966,6 +2969,7 @@ class Option(Parameter):\n     confirmation_prompt: bool | str\n     prompt_required: bool\n     hide_input: bool\n+    hide_input_char: str | None\n     hidden: bool\n \n     _flag_needs_value: bool\n@@ -2999,6 +3003,7 @@ class Option(Parameter):\n         show_choices: bool = True,\n         show_envvar: bool = False,\n         deprecated: bool | str = False,\n+        hide_input_char: str | None = None,\n         **attrs: t.Any,\n     ) -> None:\n         super().__init__(\n@@ -3026,6 +3031,7 @@ class Option(Parameter):\n         self.confirmation_prompt = confirmation_prompt\n         self.prompt_required = prompt_required\n         self.hide_input = hide_input\n+        self.hide_input_char = hide_input_char\n         self.hidden = hidden\n \n         # Phase 2: flag-kind inference.\n@@ -3549,6 +3555,7 @@ class Option(Parameter):\n             show_choices=self.show_choices,\n             confirmation_prompt=self.confirmation_prompt,\n             value_proc=lambda x: self.process_value(ctx, x),\n+            hide_input_char=self.hide_input_char,\n             **prompt_kwargs,\n         )\n \ndiff --git a/src/click/termui.py b/src/click/termui.py\nindex 8fe0085..995ab90 100644\n--- a/src/click/termui.py\n+++ b/src/click/termui.py\n@@ -9,6 +9,7 @@ import re\n import sys\n import typing as t\n from contextlib import AbstractContextManager\n+from contextlib import ExitStack\n from contextlib import redirect_stdout\n from gettext import gettext as _\n \n@@ -147,6 +148,7 @@ def prompt(\n     show_default: bool | str = True,\n     err: bool = False,\n     show_choices: bool = True,\n+    hide_input_char: str | None = None,\n ) -> str: ...\n \n \n@@ -162,6 +164,7 @@ def prompt(\n     show_default: bool | str = True,\n     err: bool = False,\n     show_choices: bool = True,\n+    hide_input_char: str | None = None,\n ) -> V: ...\n \n \n@@ -176,6 +179,7 @@ def prompt(\n     show_default: bool | str = True,\n     err: bool = False,\n     show_choices: bool = True,\n+    hide_input_char: str | None = None,\n ) -> V:\n     \"\"\"Prompts a user for input.  This is a convenience function that can\n     be used to prompt a user for input later.\n@@ -205,6 +209,9 @@ def prompt(\n                          For example if type is a Choice of either day or week,\n                          show_choices is true and text is \"Group by\" then the\n                          prompt will be \"Group by (day, week): \".\n+    :param hide_input_char: When ``hide_input`` is ``True``, echo this\n+        character for each typed character instead of hiding input\n+        completely.\n \n     .. versionchanged:: 8.5.0\n         Generically typed: the return type is narrowed by ``type``,\n@@ -233,6 +240,55 @@ def prompt(\n     \"\"\"\n \n     def prompt_func(text: str) -> str:\n+        if hide_input and hide_input_char is not None:\n+            stream = sys.stderr if err else sys.stdout\n+            if _compat.should_strip_ansi(stream, resolve_color_default()):\n+                text = strip_ansi(text)\n+            echo(text, nl=False, err=err)\n+            if isatty(sys.stdin):\n+                chars = []\n+                try:\n+                    with raw_terminal():\n+                        while True:\n+                            char = getchar(echo=False)\n+                            if not char or char in (\"\\r\", \"\\n\"):\n+                                echo(\"\", nl=True, err=err)\n+                                break\n+                            elif char in (\"\\b\", \"\\x7f\", \"\\x08\"):\n+                                if chars:\n+                                    chars.pop()\n+                                    echo(\"\\b \\b\", nl=False, err=err)\n+                            else:\n+                                chars.append(char)\n+                                echo(hide_input_char, nl=False, err=err)\n+                except (KeyboardInterrupt, EOFError):\n+                    echo(\"\", nl=True, err=err)\n+                    raise Abort() from None\n+                return \"\".join(chars)\n+            else:\n+                chars = []\n+                try:\n+                    while True:\n+                        char = sys.stdin.read(1)\n+                        if not char:\n+                            if chars:\n+                                echo(\"\", nl=True, err=err)\n+                            break\n+                        if char in (\"\\r\", \"\\n\"):\n+                            echo(\"\", nl=True, err=err)\n+                            break\n+                        elif char in (\"\\b\", \"\\x7f\", \"\\x08\"):\n+                            if chars:\n+                                chars.pop()\n+                                echo(\"\\b \\b\", nl=False, err=err)\n+                        else:\n+                            chars.append(char)\n+                            echo(hide_input_char, nl=False, err=err)\n+                except (KeyboardInterrupt, EOFError):\n+                    echo(\"\", nl=True, err=err)\n+                    raise Abort() from None\n+                return \"\".join(chars)\n+\n         f = hidden_prompt_func if hide_input else visible_prompt_func\n         try:\n             return _readline_prompt(f, text, err)\n",
+ "history": [
+  {
+   "stage": "statement",
+   "event": "draft",
+   "attempt": 1,
+   "passed": true,
+   "problems": []
+  },
+  {
+   "stage": "tests",
+   "event": "fairness",
+   "attempt": 1,
+   "passed": true,
+   "critique": ""
+  },
+  {
+   "stage": "tests",
+   "event": "fail_at_base",
+   "attempt": 1,
+   "f2p": [
+    "tests/test_kk_prompt_mask_char.py::test_option_hide_input_char_passes_to_prompt",
+    "tests/test_kk_prompt_mask_char.py::test_option_instance_hide_input_char",
+    "tests/test_kk_prompt_mask_char.py::test_option_signature_and_default",
+    "tests/test_kk_prompt_mask_char.py::test_prompt_hide_input_char_none_preserves_behavior",
+    "tests/test_kk_prompt_mask_char.py::test_prompt_hide_input_char_returns_value",
+    "tests/test_kk_prompt_mask_char.py::test_prompt_hide_input_char_with_confirmation_and_mismatch",
+    "tests/test_kk_prompt_mask_char.py::test_prompt_hide_input_false_with_hide_input_char",
+    "tests/test_kk_prompt_mask_char.py::test_prompt_signature_and_default"
+   ],
+   "passing_at_base": [],
+   "collection_errors": [],
+   "critique": ""
+  },
+  {
+   "stage": "implement",
+   "event": "result",
+   "attempt": 1,
+   "passed": false,
+   "rounds": 4,
+   "failing": [
+    "tests/test_kk_prompt_mask_char.py::test_option_hide_input_char_passes_to_prompt",
+    "tests/test_kk_prompt_mask_char.py::test_option_instance_hide_input_char",
+    "tests/test_kk_prompt_mask_char.py::test_option_signature_and_default",
+    "tests/test_kk_prompt_mask_char.py::test_prompt_hide_input_char_with_confirmation_and_mismatch"
+   ],
+   "log": [
+    {
+     "round": 1,
+     "model": "gemini-4-hydrogen",
+     "edits": 2,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_prompt_mask_char.py::test_option_hide_input_char_passes_to_prompt",
+      "tests/test_kk_prompt_mask_char.py::test_option_instance_hide_input_char",
+      "tests/test_kk_prompt_mask_char.py::test_option_signature_and_default",
+      "tests/test_kk_prompt_mask_char.py::test_prompt_hide_input_char_none_preserves_behavior",
+      "tests/test_kk_prompt_mask_char.py::test_prompt_hide_input_char_returns_value",
+      "tests/test_kk_prompt_mask_char.py::test_prompt_hide_input_char_with_confirmation_and_mismatch",
+      "tests/test_kk_prompt_mask_char.py::test_prompt_hide_input_false_with_hide_input_char",
+      "tests/test_kk_prompt_mask_char.py::test_prompt_signature_and_default"
+     ]
+    },
+    {
+     "round": 2,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 2,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_prompt_mask_char.py::test_option_hide_input_char_passes_to_prompt",
+      "tests/test_kk_prompt_mask_char.py::test_option_instance_hide_input_char",
+      "tests/test_kk_prompt_mask_char.py::test_option_signature_and_default",
+      "tests/test_kk_prompt_mask_char.py::test_prompt_hide_input_char_with_confirmation_and_mismatch"
+     ]
+    },
+    {
+     "round": 3,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 7,
+     "apply_problems": [
+      "SEARCH block for src/click/termui.py does not match the current file (starts with '@t.overload')",
+      "SEARCH block for src/click/core.py does not match the current file (starts with 'prompt: str | None')"
+     ],
+     "f2p_failing": [],
+     "p2p_broken": [
+      "tests/test_info_dict.py::test_command[Command]",
+      "tests/test_info_dict.py::test_command[Group]",
+      "tests/test_info_dict.py::test_command[Nested Group]",
+      "tests/test_info_dict.py::test_context",
+      "tests/test_info_dict.py::test_parameter[Flag Option]",
+      "tests/test_info_dict.py::test_parameter[Option]"
+     ]
+    },
+    {
+     "round": 4,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 4,
+     "apply_problems": [
+      "SEARCH block for src/click/core.py does not match the current file (starts with 'hidden: bool = False,')",
+      "SEARCH block for src/click/core.py does not match the current file (starts with 'return prompt(')",
+      "SEARCH block for src/click/termui.py does not match the current file (starts with '@t.overload')",
+      "SEARCH block for src/click/termui.py does not match the current file (starts with 'def prompt_func(text: str) -> str:')"
+     ],
+     "f2p_failing": [],
+     "p2p_broken": [
+      "tests/test_info_dict.py::test_command[Command]",
+      "tests/test_info_dict.py::test_command[Group]",
+      "tests/test_info_dict.py::test_command[Nested Group]",
+      "tests/test_info_dict.py::test_context",
+      "tests/test_info_dict.py::test_parameter[Flag Option]",
+      "tests/test_info_dict.py::test_parameter[Option]"
+     ]
+    }
+   ]
+  },
+  {
+   "stage": "tests",
+   "event": "fairness",
+   "attempt": 1,
+   "passed": true,
+   "critique": ""
+  },
+  {
+   "stage": "tests",
+   "event": "fail_at_base",
+   "attempt": 1,
+   "f2p": [
+    "tests/test_kk_prompt_mask_char.py::test_option_hide_input_char_integration",
+    "tests/test_kk_prompt_mask_char.py::test_prompt_hide_input_char_basic",
+    "tests/test_kk_prompt_mask_char.py::test_prompt_raw_terminal_masking"
+   ],
+   "passing_at_base": [
+    "tests/test_kk_prompt_mask_char.py::test_prompt_hide_input_char_default_none"
+   ],
+   "collection_errors": [],
+   "critique": ""
+  },
+  {
+   "stage": "implement",
+   "event": "result",
+   "attempt": 2,
+   "passed": true,
+   "rounds": 3,
+   "failing": [],
+   "log": [
+    {
+     "round": 1,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 1,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_prompt_mask_char.py::test_option_hide_input_char_integration",
+      "tests/test_kk_prompt_mask_char.py::test_prompt_hide_input_char_basic",
+      "tests/test_kk_prompt_mask_char.py::test_prompt_raw_terminal_masking"
+     ]
+    },
+    {
+     "round": 2,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 1,
+     "apply_problems": [],
+     "f2p_failing": [],
+     "p2p_broken": [
+      "tests/test_info_dict.py::test_command[Command]",
+      "tests/test_info_dict.py::test_command[Group]",
+      "tests/test_info_dict.py::test_command[Nested Group]",
+      "tests/test_info_dict.py::test_context",
+      "tests/test_info_dict.py::test_parameter[Flag Option]",
+      "tests/test_info_dict.py::test_parameter[Option]"
+     ]
+    },
+    {
+     "round": 3,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 1,
+     "apply_problems": [],
+     "f2p_failing": [],
+     "p2p_broken": []
+    }
+   ]
+  },
+  {
+   "stage": "mutation",
+   "event": "report",
+   "attempt": 1,
+   "kill_rate": 0.4166666666666667,
+   "killed": 5,
+   "survived": 7,
+   "invalid": 0,
+   "skipped_non_code": 3
+  },
+  {
+   "stage": "mutation",
+   "event": "augment",
+   "added": [
+    "test_prompt_hide_input_char_newline_handling"
+   ],
+   "kept": [
+    "test_prompt_hide_input_char_newline_handling"
+   ],
+   "fair": true,
+   "critique": ""
+  },
+  {
+   "stage": "mutation",
+   "event": "report",
+   "attempt": 2,
+   "kill_rate": 0.4166666666666667,
+   "killed": 5,
+   "survived": 7,
+   "invalid": 0,
+   "skipped_non_code": 3
+  },
+  {
+   "stage": "factory",
+   "event": "rejected",
+   "reason": "G7 mutation: kill rate 0.42 < 0.6"
+  },
+  {
+   "stage": "factory",
+   "event": "done",
+   "status": "rejected",
+   "seconds": 300.9
+  }
+ ]
+}

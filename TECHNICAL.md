@@ -114,11 +114,13 @@ every rejected candidate.
   scratch folder. Replay is **exact only**: a miss means the pipeline asked something different, so it fails loudly
   instead of calling a model or serving a look-alike answer.
 - **Deterministic prompts.** Test-runner output that is quoted back to the implementer (pytest durations, object
-  addresses, temp-dir counters) is masked inside the workbench, before any stage cuts or quotes it, so a prompt is a
+  addresses, temp-dir counters) is masked inside the workbench, before any stage cuts or quotes it, and every command
+  runs with `PYTHONHASHSEED=0` (pytest prints a dict comparison's differing items in hash order), so a prompt is a
   pure function of the code and the tests. A record run may reuse an earlier answer to an equivalent request, and it
   then stores that answer under the new request's own key, so its replay needs no guessing.
-- **Byte-identical packages.** Each task has `manifest.sha256`. A package holds no timings, so it is a pure function
-  of its content; `replay` ends by comparing every rebuilt manifest with the shipped one.
+- **Byte-identical packages.** Each task has `manifest.sha256`. A package holds no timings (neither in gate records
+  nor in history events), so it is a pure function of its content; `replay` ends by comparing every rebuilt manifest
+  with the shipped one, and `package` rebuilds a run's shipped packages from its draft records without a model.
 - **Pinned upstream.** G1 searches the upstream commit recorded in the run (`--upstream`), so a later replay sees the
   same "already upstream" answers.
 - **Pinned environment.** `python:3.12-slim`, `pytest==9.0.2` (click's own lock file), depth-1 fetch of the exact
@@ -175,6 +177,8 @@ Every guard below exists because a development run on click produced a bad task 
 | sample, wave 1 | A mutant of the mask-character feature looped forever inside a prompt; the mutation run waited out the 15-minute limit and the timeout exception crashed the task (and a timed-out `docker exec` leaves pytest running in the container) | every command runs under `timeout` inside the container; a feature-test file gets 90 s; a run that times out has no outcomes, so a hanging mutant counts as killed, the usual mutation-testing rule |
 | sample, G7 audit | Checking the shipped tasks' evidence before submitting, one task had passed G7 with **zero** mutants. Its patch was calls and assignments only (no operator applied), and its main hunk began inside one docstring and ended inside the next, so the hunk-only guess of "inside a string" was inverted: the docstring prose looked like code and the whole new method looked like a string | the patched file is tokenised and its code rows decide what is mutated; a statement-deletion operator (`stmt` → `pass`) covers call-and-assignment code; zero valid mutants now fails G7 instead of passing it |
 | sample, replay check | The first offline replay matched the run's verdict on 7 tasks, then rejected a task the run had shipped. A failing pytest log was quoted as its last 3,500 characters, cut **before** the timings were masked, so a different run time shifted the cut; the replay's look-alike lookup then served an older recorded answer that the run itself never used | output is masked before anything cuts it; a record run stores every answer it served under the request's exact key; replay is exact-only and fails loudly on a miss; the sample was regenerated and replayed again |
+| sample, strict replay | The strict replay (no key) reached every verdict of the run and shipped the same 6 tasks, but the byte check failed on all 6. Each package differed in one line: the factory's final history event carried its wall-clock seconds (64.8 s in the run, 79.1 s in the replay) into `evidence.json`; instructions, tests, patches and Dockerfiles were identical | history events drop `seconds`, like gate records already did (test added); `kaarkhana package` rebuilt the shipped packages from the run's draft records (only that line changed); Harbor re-checked them 6/6 |
+| sample, replay 2 | The second replay rebuilt 5 of 6 packages byte for byte. The sixth task hit a replay miss in its last implementation round: the recorded and the replayed prompt differed only in the order of two lines of a pytest assertion diff. pytest lists a dict comparison's differing items in hash order, and Python randomises string hashing in every process | every workbench command runs with `PYTHONHASHSEED=0` (test added); record mode's look-alike lookup ignores pytest's `E` detail lines and prefers the newest recording; the sample was rerun in record mode from the same cassette (all 13 verdicts and the same 6 packages, every one of the 126 answers from the recording, no model call) and replayed again with no key: 13 of 13 verdicts and **6/6 packages byte-identical**, no miss (`evidence/replay.log`) |
 
 ## 7. Assumptions
 
@@ -212,8 +216,11 @@ Every guard below exists because a development run on click produced a bad task 
 | The console log of the run | `runs/sample.log` |
 | Every model call: stage, model that answered, tokens | `runs/sample/llm_calls.json` |
 | Recorded model exchanges for an offline replay | `runs/sample/cassette/` |
+| The strict offline replay of the sample (no key): every verdict and the byte comparison | `evidence/replay.log` |
 | Base-commit profile (3 runs of the suite) and the pass_to_pass list | `evidence/profile.json`, `runs/sample/pass_to_pass.json` |
 | Variation grid, pairwise distances and rejected near-duplicates | `evidence/variation.md` |
 
 **Manual fixes: none.** No generated task file was edited by hand. Every problem found during development was fixed
-in the pipeline (section 6b, each with a unit test) and the tasks were regenerated by a fresh run.
+in the pipeline (section 6b, each with a unit test) and the tasks were regenerated by a fresh run. After the last fix
+(timings out of history events) the shipped packages were rebuilt by `python -m kaarkhana package` from the run's
+own draft records, not by hand; the only change was that line of `evidence.json` and the manifest that hashes it.

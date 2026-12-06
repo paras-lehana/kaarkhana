@@ -1,0 +1,328 @@
+{
+ "task": "click-mutually-exclusive-options",
+ "status": "rejected",
+ "candidate": {
+  "id": "mutually-exclusive-options",
+  "title": "Support mutually exclusive option groups via Option parameter",
+  "summary": "Allow options to specify mutually_exclusive_with accepting a list of option names that cannot be provided together on the command line. If a user passes two mutually exclusive options, Click raises a BadOptionUsage exception detailing the conflict.",
+  "subsystem": "options",
+  "change_kind": "cross_param_interaction",
+  "surface": "cli_parsing",
+  "public_api": [
+   "click.Option(mutually_exclusive_with=...)"
+  ],
+  "files_likely": [
+   "src/click/core.py"
+  ],
+  "acceptance": [
+   "Passing both --foo and --bar raises BadOptionUsage when --foo has mutually_exclusive_with=['bar'].",
+   "Passing only --foo or only --bar succeeds without raising an exception.",
+   "Unsupplied default values do not trigger mutual exclusion errors.",
+   "Error message specifies that --foo and --bar cannot be used together."
+  ],
+  "novelty_terms": [
+   "mutually_exclusive_with"
+  ],
+  "difficulty": "M"
+ },
+ "gates": {
+  "G1_novelty": {
+   "name": "G1_novelty",
+   "passed": true,
+   "details": {
+    "terms": [
+     "mutually_exclusive_with"
+    ],
+    "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+    "hits": {},
+    "nondeterministic": []
+   },
+   "seconds": 0.02
+  },
+  "G2_statement": {
+   "name": "G2_statement",
+   "passed": true,
+   "details": {
+    "requirements": [
+     "R1",
+     "R2",
+     "R3",
+     "R4",
+     "R5"
+    ],
+    "words": 248,
+    "problems": []
+   },
+   "seconds": 0.0
+  },
+  "G8_fairness": {
+   "name": "G8_fairness",
+   "passed": true,
+   "details": {
+    "tests": [
+     {
+      "name": "test_mutually_exclusive_basic",
+      "covers": [
+       "R1",
+       "R3"
+      ],
+      "verdict": "aligned",
+      "reason": "Tests basic usage and success when neither or only one option is supplied."
+     },
+     {
+      "name": "test_mutually_exclusive_error",
+      "covers": [
+       "R2",
+       "R5"
+      ],
+      "verdict": "aligned",
+      "reason": "Verifies that supplying both raises BadOptionUsage with the exact specified message format."
+     },
+     {
+      "name": "test_mutually_exclusive_defaults",
+      "covers": [
+       "R4"
+      ],
+      "verdict": "aligned",
+      "reason": "Tests that unsupplied options falling back to default values do not trigger errors."
+     },
+     {
+      "name": "test_mutually_exclusive_multiple_options",
+      "covers": [
+       "R1",
+       "R2",
+       "R5"
+      ],
+      "verdict": "aligned",
+      "reason": "Tests multiple mutually exclusive options and correct error message format."
+     },
+     {
+      "name": "class_api_check",
+      "covers": [
+       "R1"
+      ],
+      "verdict": "aligned",
+      "reason": "Verifies the Option constructor accepts the keyword argument and sets the attribute."
+     }
+    ],
+    "uncovered": [],
+    "judge_model": "gemini-3.5-flash-lite"
+   },
+   "seconds": 0.0
+  },
+  "G3_fail_at_base": {
+   "name": "G3_fail_at_base",
+   "passed": true,
+   "details": {
+    "f2p": [
+     "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_basic",
+     "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_defaults",
+     "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_error",
+     "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_multiple_options"
+    ],
+    "passing_at_base": [],
+    "collection_errors": [],
+    "critique": ""
+   },
+   "seconds": 1.62
+  },
+  "G4_pass_with_patch": {
+   "name": "G4_pass_with_patch",
+   "passed": false,
+   "details": {
+    "failing": [
+     "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_error",
+     "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_multiple_options"
+    ],
+    "rounds": 4
+   },
+   "seconds": 0.0
+  }
+ },
+ "f2p": [
+  "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_basic",
+  "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_defaults",
+  "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_error",
+  "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_multiple_options"
+ ],
+ "instruction": "# Support mutually exclusive option groups via Option parameter\n\n## Context\nDevelopers building command-line interfaces often need to restrict users from providing certain combinations of options together, requiring an intuitive way to declare mutually exclusive options directly on parameter definitions.\n\n## Requirements\nR1. `click.Option` accepts a keyword argument `mutually_exclusive_with`, which expects a sequence of strings representing the names of other options that cannot be provided simultaneously.\nR2. When parsing command-line arguments, if both an option and any of the options listed in its `mutually_exclusive_with` attribute are supplied by the user, Click raises a `BadOptionUsage` exception.\nR3. Supplying only one of the mutually exclusive options, or supplying neither, completes successfully without raising an exception.\nR4. Unsupplied options that fall back to their default values do not trigger mutual exclusion errors when another mutually exclusive option is provided on the command line.\nR5. The raised `BadOptionUsage` exception contains an error message stating that the two conflicting options cannot be used together, matching the format `--foo and --bar cannot be used together`.\n\n## Public API\n- `click.Option(..., mutually_exclusive_with: cabc.Sequence[str] | None = None)` (importable from `click` and `click.core`).\n\n## Examples\n```python\nimport click\n\n@click.command()\n@click.option(\"--foo\", is_flag=True, mutually_exclusive_with=[\"bar\"])\n@click.option(\"--bar\", is_flag=True)\ndef cli(foo, bar):\n    pass\n\n# Calling `cli(['--foo', '--bar'])` raises click.BadOptionUsage.\n# Calling `cli(['--foo'])` succeeds.\n```\n\n## Out of scope\n- Mutually exclusive constraints on positional arguments.\n- Group-level mutual exclusion syntax outside of the `Option` parameter declaration.\n\n## Constraints\n- Existing behaviour and existing tests must keep working.\n- No new dependencies.\n",
+ "test_path": "tests/test_kk_mutually_exclusive_options.py",
+ "test_code": "import pytest\nimport click\n\n\n# covers: R1, R3\ndef test_mutually_exclusive_basic(runner):\n    @click.command()\n    @click.option(\"--foo\", is_flag=True, mutually_exclusive_with=[\"bar\"])\n    @click.option(\"--bar\", is_flag=True)\n    def cli(foo, bar):\n        click.echo(f\"foo={foo} bar={bar}\")\n\n    # Neither supplied -> succeeds\n    result = runner.invoke(cli, [])\n    assert result.exit_code == 0\n    assert result.output == \"foo=False bar=False\\n\"\n\n    # Only one supplied -> succeeds\n    result = runner.invoke(cli, [\"--foo\"])\n    assert result.exit_code == 0\n    assert result.output == \"foo=True bar=False\\n\"\n\n    result = runner.invoke(cli, [\"--bar\"])\n    assert result.exit_code == 0\n    assert result.output == \"foo=False bar=True\\n\"\n\n\n# covers: R2, R5\ndef test_mutually_exclusive_error(runner):\n    @click.command()\n    @click.option(\"--foo\", is_flag=True, mutually_exclusive_with=[\"bar\"])\n    @click.option(\"--bar\", is_flag=True)\n    def cli(foo, bar):\n        pass\n\n    # Both supplied -> raises BadOptionUsage (exit code 2) and states message format\n    result = runner.invoke(cli, [\"--foo\", \"--bar\"])\n    assert result.exit_code != 0\n    assert isinstance(result.exception, click.BadOptionUsage)\n    assert \"--foo and --bar cannot be used together\" in str(result.exception)\n\n\n# covers: R4\ndef test_mutually_exclusive_defaults(runner):\n    @click.command()\n    @click.option(\"--foo\", default=True, is_flag=True, mutually_exclusive_with=[\"bar\"])\n    @click.option(\"--bar\", is_flag=True)\n    def cli(foo, bar):\n        click.echo(f\"foo={foo} bar={bar}\")\n\n    # --foo has default=True (unsupplied by user), user supplies --bar\n    result = runner.invoke(cli, [\"--bar\"])\n    assert result.exit_code == 0\n    assert result.output == \"foo=True bar=True\\n\"\n\n\n# covers: R1, R2, R5\ndef test_mutually_exclusive_multiple_options(runner):\n    @click.command()\n    @click.option(\"--foo\", is_flag=True, mutually_exclusive_with=[\"bar\", \"baz\"])\n    @click.option(\"--bar\", is_flag=True)\n    @click.option(\"--baz\", is_flag=True)\n    def cli(foo, bar, baz):\n        pass\n\n    result = runner.invoke(cli, [\"--foo\", \"--baz\"])\n    assert result.exit_code != 0\n    assert isinstance(result.exception, click.BadOptionUsage)\n    assert \"--foo and --baz cannot be used together\" in str(result.exception)\n\n\n# covers: R1\ndef class_api_check():\n    # Verify parameter accepts the keyword argument via Option constructor\n    option = click.Option([\"--foo\"], mutually_exclusive_with=[\"bar\"])\n    assert option.mutually_exclusive_with == [\"bar\"]\n",
+ "patch": "",
+ "history": [
+  {
+   "stage": "statement",
+   "event": "draft",
+   "attempt": 1,
+   "passed": true,
+   "problems": []
+  },
+  {
+   "stage": "tests",
+   "event": "fairness",
+   "attempt": 1,
+   "passed": true,
+   "critique": ""
+  },
+  {
+   "stage": "tests",
+   "event": "fail_at_base",
+   "attempt": 1,
+   "f2p": [
+    "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_distinct_independent_options",
+    "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_multiple_options",
+    "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_raises_bad_option_usage",
+    "tests/test_kk_mutually_exclusive_options.py::test_option_mutually_exclusive_with_param",
+    "tests/test_kk_mutually_exclusive_options.py::test_unsupplied_defaults_do_not_trigger_error"
+   ],
+   "passing_at_base": [],
+   "collection_errors": [],
+   "critique": ""
+  },
+  {
+   "stage": "implement",
+   "event": "result",
+   "attempt": 1,
+   "passed": false,
+   "rounds": 4,
+   "failing": [
+    "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_multiple_options",
+    "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_raises_bad_option_usage"
+   ],
+   "log": [
+    {
+     "round": 1,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 4,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_multiple_options",
+      "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_raises_bad_option_usage"
+     ]
+    },
+    {
+     "round": 2,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 2,
+     "apply_problems": [
+      "SEARCH block for src/click/core.py does not match the current file (starts with 'self.allow_from_autoenv = allow_from_autoenv')"
+     ],
+     "f2p_failing": [
+      "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_multiple_options",
+      "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_raises_bad_option_usage"
+     ]
+    },
+    {
+     "round": 3,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 1,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_multiple_options",
+      "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_raises_bad_option_usage"
+     ]
+    },
+    {
+     "round": 4,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 1,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_multiple_options",
+      "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_raises_bad_option_usage"
+     ]
+    }
+   ]
+  },
+  {
+   "stage": "tests",
+   "event": "fairness",
+   "attempt": 1,
+   "passed": true,
+   "critique": ""
+  },
+  {
+   "stage": "tests",
+   "event": "fail_at_base",
+   "attempt": 1,
+   "f2p": [
+    "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_basic",
+    "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_defaults",
+    "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_error",
+    "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_multiple_options"
+   ],
+   "passing_at_base": [],
+   "collection_errors": [],
+   "critique": ""
+  },
+  {
+   "stage": "implement",
+   "event": "result",
+   "attempt": 2,
+   "passed": false,
+   "rounds": 4,
+   "failing": [
+    "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_error",
+    "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_multiple_options"
+   ],
+   "log": [
+    {
+     "round": 1,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 2,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_error",
+      "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_multiple_options"
+     ]
+    },
+    {
+     "round": 2,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 1,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_error",
+      "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_multiple_options"
+     ]
+    },
+    {
+     "round": 3,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 1,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_error",
+      "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_multiple_options"
+     ]
+    },
+    {
+     "round": 4,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 5,
+     "apply_problems": [
+      "SEARCH block for src/click/core.py does not match the current file (starts with 'show_envvar: bool = False,')",
+      "SEARCH block for src/click/core.py does not match the current file (starts with 'self.show_envvar = show_envvar')",
+      "SEARCH block for src/click/core.py does not match the current file (starts with 'hidden=self.hidden,')",
+      "SEARCH block for src/click/core.py does not match the current file (starts with 'def main(')"
+     ],
+     "f2p_failing": [
+      "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_error",
+      "tests/test_kk_mutually_exclusive_options.py::test_mutually_exclusive_multiple_options"
+     ]
+    }
+   ]
+  },
+  {
+   "stage": "factory",
+   "event": "rejected",
+   "reason": "G4/G5: no implementation passed all feature tests without regressions; still failing ['test_mutually_exclusive_error', 'test_mutually_exclusive_multiple_options']"
+  },
+  {
+   "stage": "factory",
+   "event": "done",
+   "status": "rejected",
+   "seconds": 17.9
+  }
+ ]
+}

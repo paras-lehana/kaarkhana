@@ -1,0 +1,363 @@
+{
+  "task_name": "click-command-fallback-handler",
+  "status": "passed",
+  "repo": {
+    "slug": "pallets/click",
+    "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+    "base_ref": "8.5.1"
+  },
+  "candidate": {
+    "id": "command-fallback-handler",
+    "title": "Add fallback_command to Group for handling unknown subcommands",
+    "summary": "Allow Group to specify a fallback_command callback or Command that is invoked when an unknown subcommand name is given, passing unparsed subcommand arguments to the fallback command instead of failing with NoSuchCommand.",
+    "subsystem": "commands",
+    "change_kind": "error_behaviour",
+    "surface": "cli_parsing",
+    "public_api": [
+      "click.Group(fallback_command=...)"
+    ],
+    "files_likely": [
+      "src/click/core.py"
+    ],
+    "acceptance": [
+      "Running 'cli unknown_sub --flag' when fallback_command is set forwards 'unknown_sub' and ['--flag'] to fallback_command.",
+      "Explicitly registered subcommands still take precedence over fallback_command.",
+      "If fallback_command is None, invalid subcommands raise NoSuchCommand as usual."
+    ],
+    "novelty_terms": [
+      "fallback_command"
+    ],
+    "difficulty": "L"
+  },
+  "gates": {
+    "G1_novelty": {
+      "name": "G1_novelty",
+      "passed": true,
+      "details": {
+        "terms": [
+          "fallback_command"
+        ],
+        "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+        "hits": {},
+        "nondeterministic": []
+      }
+    },
+    "G2_statement": {
+      "name": "G2_statement",
+      "passed": true,
+      "details": {
+        "requirements": [
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "R5",
+          "R6"
+        ],
+        "words": 252,
+        "problems": []
+      }
+    },
+    "G8_fairness": {
+      "name": "G8_fairness",
+      "passed": true,
+      "details": {
+        "tests": [
+          {
+            "name": "test_group_fallback_default",
+            "covers": [
+              "R1",
+              "R6"
+            ],
+            "verdict": "aligned",
+            "reason": "Verifies default fallback behavior raises a No such command error matching R1 and R6."
+          },
+          {
+            "name": "test_group_fallback_command_instance",
+            "covers": [
+              "R2",
+              "R3"
+            ],
+            "verdict": "aligned",
+            "reason": "Verifies that a click.Command instance is correctly invoked as a fallback when an unknown subcommand is passed."
+          },
+          {
+            "name": "test_group_fallback_callable",
+            "covers": [
+              "R2",
+              "R4"
+            ],
+            "verdict": "aligned",
+            "reason": "Verifies that a callable fallback receives the context and remaining arguments including the unknown subcommand."
+          },
+          {
+            "name": "test_explicit_subcommand_precedence",
+            "covers": [
+              "R5"
+            ],
+            "verdict": "aligned",
+            "reason": "Verifies that explicitly registered subcommands take precedence over the fallback command."
+          }
+        ],
+        "uncovered": [],
+        "judge_model": "gemini-3.5-flash-lite"
+      }
+    },
+    "G3_fail_at_base": {
+      "name": "G3_fail_at_base",
+      "passed": true,
+      "details": {
+        "f2p": [
+          "tests/test_kk_command_fallback_handler.py::test_explicit_subcommand_precedence",
+          "tests/test_kk_command_fallback_handler.py::test_group_fallback_callable",
+          "tests/test_kk_command_fallback_handler.py::test_group_fallback_command_instance",
+          "tests/test_kk_command_fallback_handler.py::test_group_fallback_default"
+        ],
+        "passing_at_base": [],
+        "collection_errors": [],
+        "critique": ""
+      }
+    },
+    "G4_pass_with_patch": {
+      "name": "G4_pass_with_patch",
+      "passed": true,
+      "details": {
+        "f2p": 4,
+        "rounds": 2
+      }
+    },
+    "G5_no_regression": {
+      "name": "G5_no_regression",
+      "passed": true,
+      "details": {
+        "p2p": 2434
+      }
+    },
+    "G7_mutation": {
+      "name": "G7_mutation",
+      "passed": true,
+      "details": {
+        "total": 12,
+        "killed": 9,
+        "survived": 3,
+        "invalid": 0,
+        "kill_rate": 0.75,
+        "results": [
+          {
+            "id": "m01",
+            "operator": "cmp_flip",
+            "file": "src/click/core.py",
+            "line_in_patch": 13,
+            "original": "if ignore_unknown_options is not None:",
+            "mutated": "if ignore_unknown_options is None:",
+            "outcome": "killed"
+          },
+          {
+            "id": "m02",
+            "operator": "drop_stmt",
+            "file": "src/click/core.py",
+            "line_in_patch": 14,
+            "original": "self.ignore_unknown_options = ignore_unknown_options",
+            "mutated": "pass",
+            "outcome": "killed"
+          },
+          {
+            "id": "m03",
+            "operator": "negate_cond",
+            "file": "src/click/core.py",
+            "line_in_patch": 15,
+            "original": "if allow_extra_args is not None:",
+            "mutated": "if not (allow_extra_args is not None):",
+            "outcome": "killed"
+          },
+          {
+            "id": "m04",
+            "operator": "bool_flip",
+            "file": "src/click/core.py",
+            "line_in_patch": 24,
+            "original": "if args and callable(args[0]) and self.callback is None:",
+            "mutated": "if args or callable(args[0]) and self.callback is None:",
+            "outcome": "survived"
+          },
+          {
+            "id": "m05",
+            "operator": "const_tweak",
+            "file": "src/click/core.py",
+            "line_in_patch": 25,
+            "original": "self.callback = args[0]",
+            "mutated": "self.callback = args[1]",
+            "outcome": "killed"
+          },
+          {
+            "id": "m06",
+            "operator": "const_tweak",
+            "file": "src/click/core.py",
+            "line_in_patch": 26,
+            "original": "update_wrapper(self, args[0])",
+            "mutated": "update_wrapper(self, args[1])",
+            "outcome": "killed"
+          },
+          {
+            "id": "m07",
+            "operator": "return_none",
+            "file": "src/click/core.py",
+            "line_in_patch": 27,
+            "original": "return self",
+            "mutated": "return None",
+            "outcome": "killed"
+          },
+          {
+            "id": "m08",
+            "operator": "cmp_flip",
+            "file": "src/click/core.py",
+            "line_in_patch": 61,
+            "original": "if cmd is None and ctx.token_normalize_func is not None:",
+            "mutated": "if cmd is not None and ctx.token_normalize_func is not None:",
+            "outcome": "survived"
+          },
+          {
+            "id": "m09",
+            "operator": "bool_flip",
+            "file": "src/click/core.py",
+            "line_in_patch": 67,
+            "original": "if cmd is None and ctx.token_normalize_func is not None and cmd_name:",
+            "mutated": "if cmd is None or ctx.token_normalize_func is not None and cmd_name:",
+            "outcome": "killed"
+          },
+          {
+            "id": "m10",
+            "operator": "negate_cond",
+            "file": "src/click/core.py",
+            "line_in_patch": 71,
+            "original": "if cmd is None and self.fallback_command is not None and not isinstance(self.fallback_command, Command):",
+            "mutated": "if not (cmd is None and self.fallback_command is not None and not isinstance(self.fallback_command, Command)):",
+            "outcome": "killed"
+          },
+          {
+            "id": "m11",
+            "operator": "return_none",
+            "file": "src/click/core.py",
+            "line_in_patch": 76,
+            "original": "return _process_result(rv)",
+            "mutated": "return None",
+            "outcome": "survived"
+          },
+          {
+            "id": "m12",
+            "operator": "drop_raise",
+            "file": "src/click/core.py",
+            "line_in_patch": 97,
+            "original": "raise NoSuchCommand(cmd_name, possibilities=self.commands, ctx=ctx)",
+            "mutated": "pass",
+            "outcome": "killed"
+          }
+        ],
+        "skipped_non_code": [],
+        "threshold": 0.6
+      }
+    },
+    "G6_stability": {
+      "name": "G6_stability",
+      "passed": true,
+      "details": {
+        "repeats": [
+          {
+            "base_all_fail": true,
+            "patched_f2p_pass": true,
+            "patched_p2p_pass": true
+          },
+          {
+            "base_all_fail": true,
+            "patched_f2p_pass": true,
+            "patched_p2p_pass": true
+          }
+        ]
+      }
+    }
+  },
+  "fail_to_pass": [
+    "tests/test_kk_command_fallback_handler.py::test_explicit_subcommand_precedence",
+    "tests/test_kk_command_fallback_handler.py::test_group_fallback_callable",
+    "tests/test_kk_command_fallback_handler.py::test_group_fallback_command_instance",
+    "tests/test_kk_command_fallback_handler.py::test_group_fallback_default"
+  ],
+  "pass_to_pass_count": 2434,
+  "history": [
+    {
+      "stage": "statement",
+      "event": "draft",
+      "attempt": 1,
+      "passed": true,
+      "problems": []
+    },
+    {
+      "stage": "tests",
+      "event": "fairness",
+      "attempt": 1,
+      "passed": true,
+      "critique": ""
+    },
+    {
+      "stage": "tests",
+      "event": "fail_at_base",
+      "attempt": 1,
+      "f2p": [
+        "tests/test_kk_command_fallback_handler.py::test_explicit_subcommand_precedence",
+        "tests/test_kk_command_fallback_handler.py::test_group_fallback_callable",
+        "tests/test_kk_command_fallback_handler.py::test_group_fallback_command_instance",
+        "tests/test_kk_command_fallback_handler.py::test_group_fallback_default"
+      ],
+      "passing_at_base": [],
+      "collection_errors": [],
+      "critique": ""
+    },
+    {
+      "stage": "implement",
+      "event": "result",
+      "attempt": 1,
+      "passed": true,
+      "rounds": 2,
+      "failing": [],
+      "log": [
+        {
+          "round": 1,
+          "model": "gemini-3.5-flash-lite",
+          "edits": 4,
+          "apply_problems": [],
+          "f2p_failing": [
+            "tests/test_kk_command_fallback_handler.py::test_explicit_subcommand_precedence",
+            "tests/test_kk_command_fallback_handler.py::test_group_fallback_callable",
+            "tests/test_kk_command_fallback_handler.py::test_group_fallback_command_instance",
+            "tests/test_kk_command_fallback_handler.py::test_group_fallback_default"
+          ]
+        },
+        {
+          "round": 2,
+          "model": "gemini-3.5-flash-lite",
+          "edits": 3,
+          "apply_problems": [],
+          "f2p_failing": [],
+          "p2p_broken": []
+        }
+      ]
+    },
+    {
+      "stage": "mutation",
+      "event": "report",
+      "attempt": 1,
+      "kill_rate": 0.75,
+      "killed": 9,
+      "survived": 3,
+      "invalid": 0,
+      "skipped_non_code": 0
+    },
+    {
+      "stage": "factory",
+      "event": "done",
+      "status": "passed"
+    }
+  ],
+  "evidence": {
+    "run_id": "sample"
+  }
+}

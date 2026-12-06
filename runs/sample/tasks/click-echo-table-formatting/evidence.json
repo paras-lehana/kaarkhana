@@ -1,0 +1,401 @@
+{
+  "task_name": "click-echo-table-formatting",
+  "status": "passed",
+  "repo": {
+    "slug": "pallets/click",
+    "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+    "base_ref": "8.5.1"
+  },
+  "candidate": {
+    "id": "echo-table-formatting",
+    "title": "Add echo_table utility function for aligned tabular output",
+    "summary": "Add a click.echo_table(headers, rows) utility function to format and print tabular data with automatically calculated column widths to terminal or file streams.",
+    "subsystem": "utils",
+    "change_kind": "new_api",
+    "surface": "python_api",
+    "public_api": [
+      "click.echo_table"
+    ],
+    "files_likely": [
+      "src/click/utils.py",
+      "src/click/__init__.py"
+    ],
+    "acceptance": [
+      "echo_table(['Name', 'Age'], [['Alice', '30'], ['Bob', '25']]) prints properly aligned tabular output.",
+      "Supports file, color, and padding parameters.",
+      "ANSI escape sequences in cells are excluded from column width calculations."
+    ],
+    "novelty_terms": [
+      "echo_table"
+    ],
+    "difficulty": "M"
+  },
+  "gates": {
+    "G1_novelty": {
+      "name": "G1_novelty",
+      "passed": true,
+      "details": {
+        "terms": [
+          "echo_table"
+        ],
+        "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+        "hits": {},
+        "nondeterministic": []
+      }
+    },
+    "G2_statement": {
+      "name": "G2_statement",
+      "passed": true,
+      "details": {
+        "requirements": [
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "R5",
+          "R6",
+          "R7"
+        ],
+        "words": 362,
+        "problems": []
+      }
+    },
+    "G8_fairness": {
+      "name": "G8_fairness",
+      "passed": true,
+      "details": {
+        "tests": [
+          {
+            "name": "test_echo_table_basic",
+            "covers": [
+              "R1",
+              "R3"
+            ],
+            "verdict": "aligned",
+            "reason": "All assertions follow directly from the requirements for basic table formatting and echo output."
+          },
+          {
+            "name": "test_echo_table_padding_and_no_trailing_spaces",
+            "covers": [
+              "R1",
+              "R3"
+            ],
+            "verdict": "aligned",
+            "reason": "Verifies padding, no trailing spaces, and zero padding behavior specified in R1 and R3."
+          },
+          {
+            "name": "test_echo_table_ansi_alignment",
+            "covers": [
+              "R2",
+              "R3"
+            ],
+            "verdict": "aligned",
+            "reason": "Tests ANSI escape stripping for width calculation and proper alignment as required by R2 and R3."
+          },
+          {
+            "name": "test_echo_table_rows_iterable",
+            "covers": [
+              "R1"
+            ],
+            "verdict": "aligned",
+            "rows": [
+              "R1"
+            ],
+            "reason": "Ensures rows can be passed as a generic iterable (generator) as per the API spec and R1."
+          },
+          {
+            "name": "test_echo_table_empty_rows",
+            "covers": [
+              "R3",
+              "R4"
+            ],
+            "verdict": "aligned",
+            "reason": "Verifies that empty rows with non-empty headers prints only the headers row per R4."
+          },
+          {
+            "name": "test_echo_table_empty_headers_and_rows",
+            "covers": [
+              "R5"
+            ],
+            "verdict": "aligned",
+            "reason": "Verifies that empty headers and rows print nothing per R5."
+          },
+          {
+            "name": "test_echo_table_negative_padding",
+            "covers": [
+              "R6"
+            ],
+            "verdict": "aligned",
+            "reason": "Verifies ValueError and message when padding is less than 0 per R6."
+          },
+          {
+            "name": "test_echo_table_row_length_mismatch",
+            "covers": [
+              "R7"
+            ],
+            "verdict": "aligned",
+            "reason": "Verifies ValueError and message when row length does not match headers per R7."
+          }
+        ],
+        "uncovered": [],
+        "judge_model": "gemini-3.5-flash-lite"
+      }
+    },
+    "G3_fail_at_base": {
+      "name": "G3_fail_at_base",
+      "passed": true,
+      "details": {
+        "f2p": [
+          "tests/test_kk_echo_table_formatting.py::test_echo_table_ansi_alignment",
+          "tests/test_kk_echo_table_formatting.py::test_echo_table_basic",
+          "tests/test_kk_echo_table_formatting.py::test_echo_table_empty_headers_and_rows",
+          "tests/test_kk_echo_table_formatting.py::test_echo_table_empty_rows",
+          "tests/test_kk_echo_table_formatting.py::test_echo_table_negative_padding",
+          "tests/test_kk_echo_table_formatting.py::test_echo_table_padding_and_no_trailing_spaces",
+          "tests/test_kk_echo_table_formatting.py::test_echo_table_row_length_mismatch",
+          "tests/test_kk_echo_table_formatting.py::test_echo_table_rows_iterable"
+        ],
+        "passing_at_base": [],
+        "collection_errors": [],
+        "critique": ""
+      }
+    },
+    "G4_pass_with_patch": {
+      "name": "G4_pass_with_patch",
+      "passed": true,
+      "details": {
+        "f2p": 8,
+        "rounds": 1
+      }
+    },
+    "G5_no_regression": {
+      "name": "G5_no_regression",
+      "passed": true,
+      "details": {
+        "p2p": 2434
+      }
+    },
+    "G7_mutation": {
+      "name": "G7_mutation",
+      "passed": true,
+      "details": {
+        "total": 12,
+        "killed": 12,
+        "survived": 0,
+        "invalid": 0,
+        "kill_rate": 1.0,
+        "results": [
+          {
+            "id": "m01",
+            "operator": "cmp_flip",
+            "file": "src/click/utils.py",
+            "line_in_patch": 44,
+            "original": "if padding < 0:",
+            "mutated": "if padding <= 0:",
+            "outcome": "killed"
+          },
+          {
+            "id": "m02",
+            "operator": "negate_cond",
+            "file": "src/click/utils.py",
+            "line_in_patch": 44,
+            "original": "if padding < 0:",
+            "mutated": "if not (padding < 0):",
+            "outcome": "killed"
+          },
+          {
+            "id": "m03",
+            "operator": "const_tweak",
+            "file": "src/click/utils.py",
+            "line_in_patch": 44,
+            "original": "if padding < 0:",
+            "mutated": "if padding < 1:",
+            "outcome": "killed"
+          },
+          {
+            "id": "m04",
+            "operator": "drop_raise",
+            "file": "src/click/utils.py",
+            "line_in_patch": 45,
+            "original": "raise ValueError(\"padding must be non-negative\")",
+            "mutated": "pass",
+            "outcome": "killed"
+          },
+          {
+            "id": "m05",
+            "operator": "drop_stmt",
+            "file": "src/click/utils.py",
+            "line_in_patch": 47,
+            "original": "header_cells = [str(cell) for cell in headers]",
+            "mutated": "pass",
+            "outcome": "killed"
+          },
+          {
+            "id": "m06",
+            "operator": "negate_cond",
+            "file": "src/click/utils.py",
+            "line_in_patch": 52,
+            "original": "if len(row) != num_cols:",
+            "mutated": "if not (len(row) != num_cols):",
+            "outcome": "killed"
+          },
+          {
+            "id": "m07",
+            "operator": "drop_raise",
+            "file": "src/click/utils.py",
+            "line_in_patch": 53,
+            "original": "raise ValueError(\"row length must match headers length\")",
+            "mutated": "pass",
+            "outcome": "killed"
+          },
+          {
+            "id": "m08",
+            "operator": "bool_flip",
+            "file": "src/click/utils.py",
+            "line_in_patch": 56,
+            "original": "if not header_cells and not row_cells:",
+            "mutated": "if not header_cells or not row_cells:",
+            "outcome": "killed"
+          },
+          {
+            "id": "m09",
+            "operator": "arith_flip",
+            "file": "src/click/utils.py",
+            "line_in_patch": 64,
+            "original": "sep = \" \" * padding",
+            "mutated": "sep = \" \" / padding",
+            "outcome": "killed"
+          },
+          {
+            "id": "m10",
+            "operator": "const_tweak",
+            "file": "src/click/utils.py",
+            "line_in_patch": 65,
+            "original": "last_col = num_cols - 1",
+            "mutated": "last_col = num_cols - 2",
+            "outcome": "killed"
+          },
+          {
+            "id": "m11",
+            "operator": "cmp_flip",
+            "file": "src/click/utils.py",
+            "line_in_patch": 70,
+            "original": "if i < last_col:",
+            "mutated": "if i <= last_col:",
+            "outcome": "killed"
+          },
+          {
+            "id": "m12",
+            "operator": "return_none",
+            "file": "src/click/utils.py",
+            "line_in_patch": 75,
+            "original": "return sep.join(parts)",
+            "mutated": "return None",
+            "outcome": "killed"
+          }
+        ],
+        "skipped_non_code": [],
+        "threshold": 0.6
+      }
+    },
+    "G6_stability": {
+      "name": "G6_stability",
+      "passed": true,
+      "details": {
+        "repeats": [
+          {
+            "base_all_fail": true,
+            "patched_f2p_pass": true,
+            "patched_p2p_pass": true
+          },
+          {
+            "base_all_fail": true,
+            "patched_f2p_pass": true,
+            "patched_p2p_pass": true
+          }
+        ]
+      }
+    }
+  },
+  "fail_to_pass": [
+    "tests/test_kk_echo_table_formatting.py::test_echo_table_ansi_alignment",
+    "tests/test_kk_echo_table_formatting.py::test_echo_table_basic",
+    "tests/test_kk_echo_table_formatting.py::test_echo_table_empty_headers_and_rows",
+    "tests/test_kk_echo_table_formatting.py::test_echo_table_empty_rows",
+    "tests/test_kk_echo_table_formatting.py::test_echo_table_negative_padding",
+    "tests/test_kk_echo_table_formatting.py::test_echo_table_padding_and_no_trailing_spaces",
+    "tests/test_kk_echo_table_formatting.py::test_echo_table_row_length_mismatch",
+    "tests/test_kk_echo_table_formatting.py::test_echo_table_rows_iterable"
+  ],
+  "pass_to_pass_count": 2434,
+  "history": [
+    {
+      "stage": "statement",
+      "event": "draft",
+      "attempt": 1,
+      "passed": true,
+      "problems": []
+    },
+    {
+      "stage": "tests",
+      "event": "fairness",
+      "attempt": 1,
+      "passed": true,
+      "critique": ""
+    },
+    {
+      "stage": "tests",
+      "event": "fail_at_base",
+      "attempt": 1,
+      "f2p": [
+        "tests/test_kk_echo_table_formatting.py::test_echo_table_ansi_alignment",
+        "tests/test_kk_echo_table_formatting.py::test_echo_table_basic",
+        "tests/test_kk_echo_table_formatting.py::test_echo_table_empty_headers_and_rows",
+        "tests/test_kk_echo_table_formatting.py::test_echo_table_empty_rows",
+        "tests/test_kk_echo_table_formatting.py::test_echo_table_negative_padding",
+        "tests/test_kk_echo_table_formatting.py::test_echo_table_padding_and_no_trailing_spaces",
+        "tests/test_kk_echo_table_formatting.py::test_echo_table_row_length_mismatch",
+        "tests/test_kk_echo_table_formatting.py::test_echo_table_rows_iterable"
+      ],
+      "passing_at_base": [],
+      "collection_errors": [],
+      "critique": ""
+    },
+    {
+      "stage": "implement",
+      "event": "result",
+      "attempt": 1,
+      "passed": true,
+      "rounds": 1,
+      "failing": [],
+      "log": [
+        {
+          "round": 1,
+          "model": "gemini-4-hydrogen",
+          "edits": 2,
+          "apply_problems": [],
+          "f2p_failing": [],
+          "p2p_broken": []
+        }
+      ]
+    },
+    {
+      "stage": "mutation",
+      "event": "report",
+      "attempt": 1,
+      "kill_rate": 1.0,
+      "killed": 12,
+      "survived": 0,
+      "invalid": 0,
+      "skipped_non_code": 0
+    },
+    {
+      "stage": "factory",
+      "event": "done",
+      "status": "passed"
+    }
+  ],
+  "evidence": {
+    "run_id": "sample"
+  }
+}

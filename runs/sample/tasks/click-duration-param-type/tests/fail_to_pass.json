@@ -1,0 +1,10 @@
+[
+ "tests/test_kk_duration_param_type.py::test_convert_type_timedelta",
+ "tests/test_kk_duration_param_type.py::test_duration_cli_command",
+ "tests/test_kk_duration_param_type.py::test_duration_cli_invalid_input",
+ "tests/test_kk_duration_param_type.py::test_duration_convert_invalid_strings",
+ "tests/test_kk_duration_param_type.py::test_duration_convert_out_of_order_and_duplicates",
+ "tests/test_kk_duration_param_type.py::test_duration_convert_standard_strings",
+ "tests/test_kk_duration_param_type.py::test_duration_convert_timedelta_instance",
+ "tests/test_kk_duration_param_type.py::test_duration_type_attributes_and_singleton"
+]

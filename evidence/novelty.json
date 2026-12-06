@@ -1,0 +1,253 @@
+{
+ "duration-param-type": {
+  "name": "G1_novelty",
+  "passed": true,
+  "details": {
+   "terms": [
+    "DURATION",
+    "Duration"
+   ],
+   "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+   "hits": {},
+   "nondeterministic": []
+  },
+  "seconds": 0.04
+ },
+ "mutually-exclusive-options": {
+  "name": "G1_novelty",
+  "passed": true,
+  "details": {
+   "terms": [
+    "mutually_exclusive_with"
+   ],
+   "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+   "hits": {},
+   "nondeterministic": []
+  },
+  "seconds": 0.02
+ },
+ "command-aliases": {
+  "name": "G1_novelty",
+  "passed": true,
+  "details": {
+   "terms": [
+    "aliases"
+   ],
+   "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+   "hits": {},
+   "nondeterministic": []
+  },
+  "seconds": 0.02
+ },
+ "help-option-groups": {
+  "name": "G1_novelty",
+  "passed": true,
+  "details": {
+   "terms": [
+    "help_group"
+   ],
+   "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+   "hits": {},
+   "nondeterministic": []
+  },
+  "seconds": 0.02
+ },
+ "prompt-select-menu": {
+  "name": "G1_novelty",
+  "passed": true,
+  "details": {
+   "terms": [
+    "prompt_select"
+   ],
+   "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+   "hits": {},
+   "nondeterministic": []
+  },
+  "seconds": 0.02
+ },
+ "context-meta-scope": {
+  "name": "G1_novelty",
+  "passed": true,
+  "details": {
+   "terms": [
+    "scoped_meta"
+   ],
+   "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+   "hits": {},
+   "nondeterministic": []
+  },
+  "seconds": 0.02
+ },
+ "cli-runner-prompt-input": {
+  "name": "G1_novelty",
+  "passed": true,
+  "details": {
+   "terms": [
+    "prompt_responses"
+   ],
+   "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+   "hits": {},
+   "nondeterministic": []
+  },
+  "seconds": 0.02
+ },
+ "shell-completion-grouping": {
+  "name": "G1_novelty",
+  "passed": true,
+  "details": {
+   "terms": [
+    "category"
+   ],
+   "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+   "hits": {},
+   "nondeterministic": []
+  },
+  "seconds": 0.02
+ },
+ "argument-nargs-bounds": {
+  "name": "G1_novelty",
+  "passed": true,
+  "details": {
+   "terms": [
+    "max_args",
+    "min_args"
+   ],
+   "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+   "hits": {},
+   "nondeterministic": []
+  },
+  "seconds": 0.04
+ },
+ "echo-table-formatting": {
+  "name": "G1_novelty",
+  "passed": true,
+  "details": {
+   "terms": [
+    "echo_table"
+   ],
+   "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+   "hits": {},
+   "nondeterministic": []
+  },
+  "seconds": 0.02
+ },
+ "regex-param-type": {
+  "name": "G1_novelty",
+  "passed": true,
+  "details": {
+   "terms": [
+    "Regex"
+   ],
+   "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+   "hits": {},
+   "nondeterministic": []
+  },
+  "seconds": 0.02
+ },
+ "option-required-if": {
+  "name": "G1_novelty",
+  "passed": true,
+  "details": {
+   "terms": [
+    "required_if"
+   ],
+   "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+   "hits": {},
+   "nondeterministic": []
+  },
+  "seconds": 0.02
+ },
+ "command-fallback-handler": {
+  "name": "G1_novelty",
+  "passed": true,
+  "details": {
+   "terms": [
+    "fallback_command"
+   ],
+   "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+   "hits": {},
+   "nondeterministic": []
+  },
+  "seconds": 0.02
+ },
+ "group-sort-commands": {
+  "name": "G1_novelty",
+  "passed": true,
+  "details": {
+   "terms": [
+    "sort_commands"
+   ],
+   "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+   "hits": {},
+   "nondeterministic": []
+  },
+  "seconds": 0.02
+ },
+ "prompt-mask-char": {
+  "name": "G1_novelty",
+  "passed": true,
+  "details": {
+   "terms": [
+    "hide_input_char"
+   ],
+   "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+   "hits": {},
+   "nondeterministic": []
+  },
+  "seconds": 0.02
+ },
+ "context-cleanup-callbacks": {
+  "name": "G1_novelty",
+  "passed": true,
+  "details": {
+   "terms": [
+    "priority"
+   ],
+   "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+   "hits": {},
+   "nondeterministic": []
+  },
+  "seconds": 0.02
+ },
+ "argument-show-envvar": {
+  "name": "G1_novelty",
+  "passed": false,
+  "details": {
+   "terms": [
+    "show_envvar"
+   ],
+   "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+   "hits": {
+    "show_envvar@base": [
+     "src/click/core.py:2981: show_envvar: bool",
+     "src/click/core.py:3000: show_envvar: bool = False,",
+     "src/click/core.py:3055: self.show_envvar = show_envvar",
+     "src/click/core.py:3256: if self.show_envvar and self.envvar:",
+     "src/click/core.py:3426: if self.show_envvar:"
+    ],
+    "show_envvar@upstream": [
+     "src/click/core.py:3131: show_envvar: bool",
+     "src/click/core.py:3150: show_envvar: bool = False,",
+     "src/click/core.py:3205: self.show_envvar = show_envvar",
+     "src/click/core.py:3406: if self.show_envvar and self.envvar:",
+     "src/click/core.py:3602: if self.show_envvar:"
+    ]
+   },
+   "nondeterministic": []
+  },
+  "seconds": 0.1
+ },
+ "open-file-atomic-backup": {
+  "name": "G1_novelty",
+  "passed": true,
+  "details": {
+   "terms": [
+    "backup_extension"
+   ],
+   "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+   "hits": {},
+   "nondeterministic": []
+  },
+  "seconds": 0.02
+ }
+}

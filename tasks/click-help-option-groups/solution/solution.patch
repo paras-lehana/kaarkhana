@@ -1,0 +1,52 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..ffe1875 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1295,15 +1295,26 @@ class Command:
+ 
+     def format_options(self, ctx: Context, formatter: HelpFormatter) -> None:
+         """Writes all the options into the formatter if they exist."""
+-        opts = []
++        groups: dict[str | None, list[tuple[str, str]]] = {}
++        group_order: list[str] = []
++
+         for param in self.get_params(ctx):
+             rv = param.get_help_record(ctx)
+             if rv is not None and not isinstance(param, Argument):
+-                opts.append(rv)
+-
+-        if opts:
++                group = getattr(param, "help_group", None)
++                if group not in groups:
++                    groups[group] = []
++                    if group is not None:
++                        group_order.append(group)
++                groups[group].append(rv)
++
++        for group in group_order:
++            with formatter.section(group):
++                formatter.write_dl(groups[group])
++
++        if None in groups:
+             with formatter.section(_("Options")):
+-                formatter.write_dl(opts)
++                formatter.write_dl(groups[None])
+ 
+     def format_arguments(self, ctx: Context, formatter: HelpFormatter) -> None:
+         """Writes all arguments into the formatter, if at least one is documented.
+@@ -2999,6 +3010,7 @@ class Option(Parameter):
+         show_choices: bool = True,
+         show_envvar: bool = False,
+         deprecated: bool | str = False,
++        help_group: str | None = None,
+         **attrs: t.Any,
+     ) -> None:
+         super().__init__(
+@@ -3053,6 +3065,7 @@ class Option(Parameter):
+         self.show_default = show_default
+         self.show_choices = show_choices
+         self.show_envvar = show_envvar
++        self.help_group = help_group
+ 
+         # Phase 5: validate. Raises on illegal kwarg combinations.
+         self._validate(prompt, deprecated)

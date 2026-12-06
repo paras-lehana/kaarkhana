@@ -1,0 +1,410 @@
+{
+  "task_name": "click-duration-param-type",
+  "status": "passed",
+  "repo": {
+    "slug": "pallets/click",
+    "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+    "base_ref": "8.5.1"
+  },
+  "candidate": {
+    "id": "duration-param-type",
+    "title": "Add Duration parameter type for parsing time spans into timedelta",
+    "summary": "Introduce click.Duration (and click.DURATION) to convert human-readable time span strings such as '10s', '5m', '2h', and '1d' into datetime.timedelta objects. This allows CLI commands accepting time intervals to parse inputs cleanly without manual regex or integer multiplication.",
+    "subsystem": "types",
+    "change_kind": "new_param_type",
+    "surface": "cli_parsing",
+    "public_api": [
+      "click.Duration",
+      "click.DURATION"
+    ],
+    "files_likely": [
+      "src/click/types.py",
+      "src/click/__init__.py"
+    ],
+    "acceptance": [
+      "Duration().convert('10s', None, None) returns datetime.timedelta(seconds=10).",
+      "Duration().convert('1d2h30m5s', None, None) returns datetime.timedelta(days=1, hours=2, minutes=30, seconds=5).",
+      "Invalid strings like '10x' raise BadParameter exception.",
+      "click.DURATION is available as a pre-instantiated singleton instance of Duration."
+    ],
+    "novelty_terms": [
+      "Duration",
+      "DURATION"
+    ],
+    "difficulty": "M"
+  },
+  "gates": {
+    "G1_novelty": {
+      "name": "G1_novelty",
+      "passed": true,
+      "details": {
+        "terms": [
+          "DURATION",
+          "Duration"
+        ],
+        "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+        "hits": {},
+        "nondeterministic": []
+      }
+    },
+    "G2_statement": {
+      "name": "G2_statement",
+      "passed": true,
+      "details": {
+        "requirements": [
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "R5",
+          "R6",
+          "R7"
+        ],
+        "words": 324,
+        "problems": []
+      }
+    },
+    "G8_fairness": {
+      "name": "G8_fairness",
+      "passed": true,
+      "details": {
+        "tests": [
+          {
+            "name": "test_duration_type_attributes_and_singleton",
+            "covers": [
+              "R1",
+              "R6"
+            ],
+            "verdict": "aligned",
+            "reason": "Assertions directly verify the class attributes, subclassing relationship, and singleton exposure required by R1 and R6."
+          },
+          {
+            "name": "test_duration_convert_timedelta_instance",
+            "covers": [
+              "R2"
+            ],
+            "verdict": "aligned",
+            "reason": "Directly tests R2 by passing a timedelta instance and asserting it is returned unchanged."
+          },
+          {
+            "name": "test_duration_convert_standard_strings",
+            "covers": [
+              "R3"
+            ],
+            "verdict": "aligned",
+            "reason": "Directly tests parsing of standard duration strings specified in R3."
+          },
+          {
+            "name": "test_duration_convert_out_of_order_and_duplicates",
+            "covers": [
+              "R4"
+            ],
+            "verdict": "aligned",
+            "reason": "Directly tests R4 regarding multiple occurrences and non-standard orderings of units."
+          },
+          {
+            "name": "test_duration_convert_invalid_strings",
+            "covers": [
+              "R5"
+            ],
+            "verdict": "aligned",
+            "reason": "Directly tests R5 for empty strings, whitespace, invalid units, and out-of-scope items explicitly mentioned in the statement/out-of-scope sections."
+          },
+          {
+            "name": "test_convert_type_timedelta",
+            "covers": [
+              "R7"
+            ],
+            "verdict": "aligned",
+            "reason": "Directly tests R7 that click.convert_type(datetime.timedelta) returns click.DURATION."
+          },
+          {
+            "name": "test_duration_cli_command",
+            "covers": [
+              "R3",
+              "R6"
+            ],
+            "verdict": "aligned",
+            "reason": "Tests CLI integration using click.DURATION and valid duration inputs as described in the examples and requirements."
+          },
+          {
+            "name": "test_duration_cli_invalid_input",
+            "covers": [
+              "R5",
+              "R6"
+            ],
+            "verdict": "aligned",
+            "reason": "Tests CLI handling of invalid inputs raising parameter errors as specified in R5 and R6."
+          }
+        ],
+        "uncovered": [],
+        "judge_model": "gemini-3.5-flash-lite"
+      }
+    },
+    "G3_fail_at_base": {
+      "name": "G3_fail_at_base",
+      "passed": true,
+      "details": {
+        "f2p": [
+          "tests/test_kk_duration_param_type.py::test_convert_type_timedelta",
+          "tests/test_kk_duration_param_type.py::test_duration_cli_command",
+          "tests/test_kk_duration_param_type.py::test_duration_cli_invalid_input",
+          "tests/test_kk_duration_param_type.py::test_duration_convert_invalid_strings",
+          "tests/test_kk_duration_param_type.py::test_duration_convert_out_of_order_and_duplicates",
+          "tests/test_kk_duration_param_type.py::test_duration_convert_standard_strings",
+          "tests/test_kk_duration_param_type.py::test_duration_convert_timedelta_instance",
+          "tests/test_kk_duration_param_type.py::test_duration_type_attributes_and_singleton"
+        ],
+        "passing_at_base": [],
+        "collection_errors": [],
+        "critique": ""
+      }
+    },
+    "G4_pass_with_patch": {
+      "name": "G4_pass_with_patch",
+      "passed": true,
+      "details": {
+        "f2p": 8,
+        "rounds": 2
+      }
+    },
+    "G5_no_regression": {
+      "name": "G5_no_regression",
+      "passed": true,
+      "details": {
+        "p2p": 2434
+      }
+    },
+    "G7_mutation": {
+      "name": "G7_mutation",
+      "passed": true,
+      "details": {
+        "total": 12,
+        "killed": 11,
+        "survived": 1,
+        "invalid": 0,
+        "kill_rate": 0.9166666666666666,
+        "results": [
+          {
+            "id": "m01",
+            "operator": "drop_stmt",
+            "file": "src/click/types.py",
+            "line_in_patch": 51,
+            "original": "name = \"duration\"",
+            "mutated": "pass",
+            "outcome": "killed"
+          },
+          {
+            "id": "m02",
+            "operator": "negate_cond",
+            "file": "src/click/types.py",
+            "line_in_patch": 56,
+            "original": "if isinstance(value, timedelta):",
+            "mutated": "if not (isinstance(value, timedelta)):",
+            "outcome": "killed"
+          },
+          {
+            "id": "m03",
+            "operator": "return_none",
+            "file": "src/click/types.py",
+            "line_in_patch": 57,
+            "original": "return value",
+            "mutated": "return None",
+            "outcome": "killed"
+          },
+          {
+            "id": "m04",
+            "operator": "bool_flip",
+            "file": "src/click/types.py",
+            "line_in_patch": 59,
+            "original": "if isinstance(value, str) and re.fullmatch(r\"^([0-9]+[dhms])+$\", value):",
+            "mutated": "if isinstance(value, str) or re.fullmatch(r\"^([0-9]+[dhms])+$\", value):",
+            "outcome": "killed"
+          },
+          {
+            "id": "m05",
+            "operator": "const_tweak",
+            "file": "src/click/types.py",
+            "line_in_patch": 60,
+            "original": "days = hours = minutes = seconds = 0",
+            "mutated": "days = hours = minutes = seconds = 1",
+            "outcome": "killed"
+          },
+          {
+            "id": "m06",
+            "operator": "drop_stmt",
+            "file": "src/click/types.py",
+            "line_in_patch": 63,
+            "original": "amount = int(amount_str)",
+            "mutated": "pass",
+            "outcome": "killed"
+          },
+          {
+            "id": "m07",
+            "operator": "cmp_flip",
+            "file": "src/click/types.py",
+            "line_in_patch": 65,
+            "original": "if unit == \"d\":",
+            "mutated": "if unit != \"d\":",
+            "outcome": "killed"
+          },
+          {
+            "id": "m08",
+            "operator": "cmp_flip",
+            "file": "src/click/types.py",
+            "line_in_patch": 67,
+            "original": "elif unit == \"h\":",
+            "mutated": "elif unit != \"h\":",
+            "outcome": "killed"
+          },
+          {
+            "id": "m09",
+            "operator": "negate_cond",
+            "file": "src/click/types.py",
+            "line_in_patch": 69,
+            "original": "elif unit == \"m\":",
+            "mutated": "elif not (unit == \"m\"):",
+            "outcome": "killed"
+          },
+          {
+            "id": "m10",
+            "operator": "cmp_flip",
+            "file": "src/click/types.py",
+            "line_in_patch": 71,
+            "original": "elif unit == \"s\":",
+            "mutated": "elif unit != \"s\":",
+            "outcome": "killed"
+          },
+          {
+            "id": "m11",
+            "operator": "return_none",
+            "file": "src/click/types.py",
+            "line_in_patch": 84,
+            "original": "return \"Duration\"",
+            "mutated": "return None",
+            "outcome": "survived"
+          },
+          {
+            "id": "m12",
+            "operator": "negate_cond",
+            "file": "src/click/types.py",
+            "line_in_patch": 94,
+            "original": "if guessed is timedelta:",
+            "mutated": "if not (guessed is timedelta):",
+            "outcome": "killed"
+          }
+        ],
+        "skipped_non_code": [],
+        "threshold": 0.6
+      }
+    },
+    "G6_stability": {
+      "name": "G6_stability",
+      "passed": true,
+      "details": {
+        "repeats": [
+          {
+            "base_all_fail": true,
+            "patched_f2p_pass": true,
+            "patched_p2p_pass": true
+          },
+          {
+            "base_all_fail": true,
+            "patched_f2p_pass": true,
+            "patched_p2p_pass": true
+          }
+        ]
+      }
+    }
+  },
+  "fail_to_pass": [
+    "tests/test_kk_duration_param_type.py::test_convert_type_timedelta",
+    "tests/test_kk_duration_param_type.py::test_duration_cli_command",
+    "tests/test_kk_duration_param_type.py::test_duration_cli_invalid_input",
+    "tests/test_kk_duration_param_type.py::test_duration_convert_invalid_strings",
+    "tests/test_kk_duration_param_type.py::test_duration_convert_out_of_order_and_duplicates",
+    "tests/test_kk_duration_param_type.py::test_duration_convert_standard_strings",
+    "tests/test_kk_duration_param_type.py::test_duration_convert_timedelta_instance",
+    "tests/test_kk_duration_param_type.py::test_duration_type_attributes_and_singleton"
+  ],
+  "pass_to_pass_count": 2434,
+  "history": [
+    {
+      "stage": "statement",
+      "event": "draft",
+      "attempt": 1,
+      "passed": true,
+      "problems": []
+    },
+    {
+      "stage": "tests",
+      "event": "fairness",
+      "attempt": 1,
+      "passed": true,
+      "critique": ""
+    },
+    {
+      "stage": "tests",
+      "event": "fail_at_base",
+      "attempt": 1,
+      "f2p": [
+        "tests/test_kk_duration_param_type.py::test_convert_type_timedelta",
+        "tests/test_kk_duration_param_type.py::test_duration_cli_command",
+        "tests/test_kk_duration_param_type.py::test_duration_cli_invalid_input",
+        "tests/test_kk_duration_param_type.py::test_duration_convert_invalid_strings",
+        "tests/test_kk_duration_param_type.py::test_duration_convert_out_of_order_and_duplicates",
+        "tests/test_kk_duration_param_type.py::test_duration_convert_standard_strings",
+        "tests/test_kk_duration_param_type.py::test_duration_convert_timedelta_instance",
+        "tests/test_kk_duration_param_type.py::test_duration_type_attributes_and_singleton"
+      ],
+      "passing_at_base": [],
+      "collection_errors": [],
+      "critique": ""
+    },
+    {
+      "stage": "implement",
+      "event": "result",
+      "attempt": 1,
+      "passed": true,
+      "rounds": 2,
+      "failing": [],
+      "log": [
+        {
+          "round": 1,
+          "model": "gemini-3.6-flash",
+          "edits": 5,
+          "apply_problems": [],
+          "f2p_failing": [
+            "tests/test_kk_duration_param_type.py::test_convert_type_timedelta"
+          ]
+        },
+        {
+          "round": 2,
+          "model": "gemini-3.5-flash-lite",
+          "edits": 1,
+          "apply_problems": [],
+          "f2p_failing": [],
+          "p2p_broken": []
+        }
+      ]
+    },
+    {
+      "stage": "mutation",
+      "event": "report",
+      "attempt": 1,
+      "kill_rate": 0.9166666666666666,
+      "killed": 11,
+      "survived": 1,
+      "invalid": 0,
+      "skipped_non_code": 0
+    },
+    {
+      "stage": "factory",
+      "event": "done",
+      "status": "passed"
+    }
+  ],
+  "evidence": {
+    "run_id": "sample"
+  }
+}

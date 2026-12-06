@@ -1,0 +1,101 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..bcf6870 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1047,7 +1047,14 @@ class Command:
+         no_args_is_help: bool = False,
+         hidden: bool = False,
+         deprecated: bool | str = False,
++        ignore_unknown_options: bool | None = None,
++        allow_extra_args: bool | None = None,
++        **kwargs: t.Any,
+     ) -> None:
++        if ignore_unknown_options is not None:
++            self.ignore_unknown_options = ignore_unknown_options
++        if allow_extra_args is not None:
++            self.allow_extra_args = allow_extra_args
+         #: the name the command thinks it has.  Upon registering a command
+         #: on a :class:`Group` the group will default the command name
+         #: with this information.  You should instead use the
+@@ -1650,6 +1657,10 @@ class Command:
+ 
+     def __call__(self, *args: t.Any, **kwargs: t.Any) -> t.Any:
+         """Alias for :meth:`main`."""
++        if args and callable(args[0]) and self.callback is None:
++            self.callback = args[0]
++            update_wrapper(self, args[0])
++            return self
+         return self.main(*args, **kwargs)
+ 
+ 
+@@ -1726,6 +1737,7 @@ class Group(Command):
+     subcommand_metavar: str
+     chain: bool
+     _result_callback: t.Callable[..., t.Any] | None
++    fallback_command: Command | t.Callable[..., t.Any] | None
+ 
+     def __init__(
+         self,
+@@ -1738,6 +1750,7 @@ class Group(Command):
+         subcommand_metavar: str | None = None,
+         chain: bool = False,
+         result_callback: t.Callable[..., t.Any] | None = None,
++        fallback_command: Command | t.Callable[..., t.Any] | None = None,
+         **kwargs: t.Any,
+     ) -> None:
+         super().__init__(name, **kwargs)
+@@ -1774,6 +1787,7 @@ class Group(Command):
+         # The result callback that is stored. This can be set or
+         # overridden with the :func:`result_callback` decorator.
+         self._result_callback = result_callback
++        self.fallback_command = fallback_command
+ 
+         if self.chain:
+             for param in self.params:
+@@ -2045,6 +2059,25 @@ class Group(Command):
+             # Make sure the context is entered so we do not clean up
+             # resources until the result processor has worked.
+             with ctx:
++                cmd_name = make_str(args[0])
++                cmd = self.get_command(ctx, cmd_name)
++                if cmd is None and ctx.token_normalize_func is not None:
++                    cmd_name = ctx.token_normalize_func(cmd_name)
++                    cmd = self.get_command(ctx, cmd_name)
++
++                cmd_name = make_str(args[0]) if args else None
++                cmd = self.get_command(ctx, cmd_name) if cmd_name else None
++                if cmd is None and ctx.token_normalize_func is not None and cmd_name:
++                    cmd_name = ctx.token_normalize_func(cmd_name)
++                    cmd = self.get_command(ctx, cmd_name)
++
++                if cmd is None and self.fallback_command is not None and not isinstance(self.fallback_command, Command):
++                    ctx.invoked_subcommand = cmd_name
++                    super().invoke(ctx)
++                    with ctx:
++                        rv = self.fallback_command(ctx, args)
++                        return _process_result(rv)
++
+                 cmd_name, cmd, args = self.resolve_command(ctx, args)
+                 assert cmd is not None
+                 ctx.invoked_subcommand = cmd_name
+@@ -2105,11 +2138,15 @@ class Group(Command):
+         # an option we want to kick off parsing again for arguments to
+         # resolve things like --help which now should go to the main
+         # place.
+-        if cmd is None and not ctx.resilient_parsing:
+-            if _split_opt(cmd_name)[0]:
+-                self.parse_args(ctx, args)
+-            raise NoSuchCommand(cmd_name, possibilities=self.commands, ctx=ctx)
+-        return cmd_name if cmd else None, cmd, args[1:]
++        if cmd is None:
++            if not ctx.resilient_parsing:
++                if _split_opt(cmd_name)[0]:
++                    self.parse_args(ctx, args)
++            if isinstance(self.fallback_command, Command):
++                return cmd_name, self.fallback_command, args
++            if not ctx.resilient_parsing:
++                raise NoSuchCommand(cmd_name, possibilities=self.commands, ctx=ctx)
++        return cmd_name if cmd else None, cmd, args[1:] if cmd else args
+ 
+     def shell_complete(self, ctx: Context, incomplete: str) -> list[CompletionItem]:
+         """Return a list of completions for the incomplete value. Looks

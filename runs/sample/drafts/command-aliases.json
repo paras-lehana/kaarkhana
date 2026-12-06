@@ -1,0 +1,367 @@
+{
+ "task": "click-command-aliases",
+ "status": "rejected",
+ "candidate": {
+  "id": "command-aliases",
+  "title": "Support command aliases for subcommands in Group",
+  "summary": "Add an aliases list parameter to Command and decorator constructors so subcommands can be invoked using alternative short names. When resolved by a parent Group, an alias resolves to the target command while preserving the underlying command name.",
+  "subsystem": "commands",
+  "change_kind": "new_attribute",
+  "surface": "cli_parsing",
+  "public_api": [
+   "click.Command(aliases=...)",
+   "click.command(aliases=...)",
+   "click.group(aliases=...)"
+  ],
+  "files_likely": [
+   "src/click/core.py",
+   "src/click/decorators.py"
+  ],
+  "acceptance": [
+   "@group.command(aliases=['rm', 'del']) allows invoking the subcommand using 'rm' or 'del'.",
+   "Group.get_command(ctx, 'rm') returns the command registered with alias 'rm'.",
+   "Group.list_commands(ctx) lists only primary command names unless explicitly configured.",
+   "Subcommand help output renders aliases alongside the primary command name (e.g. 'remove (rm, del)')."
+  ],
+  "novelty_terms": [
+   "aliases"
+  ],
+  "difficulty": "M"
+ },
+ "gates": {
+  "G1_novelty": {
+   "name": "G1_novelty",
+   "passed": true,
+   "details": {
+    "terms": [
+     "aliases"
+    ],
+    "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+    "hits": {},
+    "nondeterministic": []
+   },
+   "seconds": 0.02
+  },
+  "G2_statement": {
+   "name": "G2_statement",
+   "passed": true,
+   "details": {
+    "requirements": [
+     "R1",
+     "R2",
+     "R3",
+     "R4",
+     "R5",
+     "R6"
+    ],
+    "words": 371,
+    "problems": []
+   },
+   "seconds": 0.0
+  },
+  "G8_fairness": {
+   "name": "G8_fairness",
+   "passed": true,
+   "details": {
+    "tests": [
+     {
+      "name": "test_command_and_decorator_aliases_init",
+      "covers": [
+       "R1",
+       "R2"
+      ],
+      "verdict": "aligned",
+      "reason": "Assertions directly verify the initialization and decorators specified in R1 and R2."
+     },
+     {
+      "name": "test_group_get_command_resolution",
+      "covers": [
+       "R3"
+      ],
+      "verdict": "aligned",
+      "reason": "Assertions verify primary name matching, alias resolution, and primary name precedence as specified in R3."
+     },
+     {
+      "name": "test_group_invocation_with_alias",
+      "covers": [
+       "R4"
+      ],
+      "verdict": "aligned",
+      "reason": "Assertions verify that invoking the CLI with an alias successfully executes the target command as specified in R4."
+     },
+     {
+      "name": "test_list_commands_excludes_aliases",
+      "covers": [
+       "R5"
+      ],
+      "verdict": "aligned",
+      "reason": "Assertions verify that list_commands returns only primary names and excludes aliases as specified in R5."
+     },
+     {
+      "name": "test_help_output_formats_aliases",
+      "covers": [
+       "R6"
+      ],
+      "verdict": "aligned",
+      "reason": "Assertions verify the exact help output format specified in R6."
+     }
+    ],
+    "uncovered": [],
+    "judge_model": "gemini-3.5-flash-lite"
+   },
+   "seconds": 0.0
+  },
+  "G3_fail_at_base": {
+   "name": "G3_fail_at_base",
+   "passed": true,
+   "details": {
+    "f2p": [
+     "tests/test_kk_command_aliases.py::test_command_and_decorator_aliases_init",
+     "tests/test_kk_command_aliases.py::test_group_get_command_resolution",
+     "tests/test_kk_command_aliases.py::test_group_invocation_with_alias",
+     "tests/test_kk_command_aliases.py::test_help_output_formats_aliases",
+     "tests/test_kk_command_aliases.py::test_list_commands_excludes_aliases"
+    ],
+    "passing_at_base": [],
+    "collection_errors": [],
+    "critique": ""
+   },
+   "seconds": 1.05
+  },
+  "G4_pass_with_patch": {
+   "name": "G4_pass_with_patch",
+   "passed": false,
+   "details": {
+    "failing": [
+     "tests/test_kk_command_aliases.py::test_command_and_decorator_aliases_init",
+     "tests/test_kk_command_aliases.py::test_group_get_command_resolution",
+     "tests/test_kk_command_aliases.py::test_group_invocation_with_alias",
+     "tests/test_kk_command_aliases.py::test_help_output_formats_aliases",
+     "tests/test_kk_command_aliases.py::test_list_commands_excludes_aliases"
+    ],
+    "rounds": 4
+   },
+   "seconds": 0.0
+  }
+ },
+ "f2p": [
+  "tests/test_kk_command_aliases.py::test_command_and_decorator_aliases_init",
+  "tests/test_kk_command_aliases.py::test_group_get_command_resolution",
+  "tests/test_kk_command_aliases.py::test_group_invocation_with_alias",
+  "tests/test_kk_command_aliases.py::test_help_output_formats_aliases",
+  "tests/test_kk_command_aliases.py::test_list_commands_excludes_aliases"
+ ],
+ "instruction": "# Support command aliases for subcommands in Group\n\n## Context\nCLI users frequently want short or alternative names for subcommands (such as `rm` or `del` for `remove`) without duplicating command definitions. Adding an `aliases` parameter to `Command` and its decorators lets developers declare alternative names on a subcommand so a parent `Group` can resolve them and display them in help output.\n\n## Requirements\nR1. `Command.__init__` accepts an optional `aliases: cabc.Sequence[str] | None = None` parameter and stores `self.aliases: list[str]`, defaulting to `[]` when `None` is passed.\nR2. `click.command(...)` and `click.group(...)` (and `Group.command(...)` / `Group.group(...)` via forwarded attributes) accept `aliases` and pass it to the constructed `Command` or `Group`.\nR3. `Group.get_command(ctx, cmd_name)` returns the registered `Command` when `cmd_name` matches a primary command name, or when `cmd_name` is listed in a registered subcommand's `aliases`; primary command names take precedence over aliases if both exist, and the returned `Command.name` remains the primary command name.\nR4. Invoking a `Group` CLI with an alias (e.g. `cli rm`) resolves and executes the target subcommand, with `ctx.info_name` set to the invoked name and `command.name` remaining the primary name.\nR5. `Group.list_commands(ctx)` returns only primary command names and does not include aliases.\nR6. In `Group` help output (`format_commands`), a subcommand with non-empty `aliases` is rendered as `<name> (<alias1>, <alias2>, ...)` (for example, `remove (rm, del)`), while a subcommand with no aliases is rendered as `<name>`.\n\n## Public API\n- `click.Command(..., aliases: cabc.Sequence[str] | None = None)` (importable from `click` and `click.core`)\n- `click.command(..., aliases: cabc.Sequence[str] | None = None)` (importable from `click` and `click.decorators`)\n- `click.group(..., aliases: cabc.Sequence[str] | None = None)` (importable from `click` and `click.decorators`)\n\n## Examples\n```python\nimport click\nfrom click.testing import CliRunner\n\n\n@click.group()\ndef cli():\n    pass\n\n\n@cli.command(aliases=[\"rm\", \"del\"])\ndef remove():\n    \"\"\"Remove an item.\"\"\"\n    click.echo(\"removed\")\n\n\nrunner = CliRunner()\nassert runner.invoke(cli, [\"rm\"]).output == \"removed\\n\"\nassert runner.invoke(cli, [\"del\"]).output == \"removed\\n\"\nassert \"remove (rm, del)\" in runner.invoke(cli, [\"--help\"]).output\n```\n\n```python\nwith click.Context(cli) as ctx:\n    cmd = cli.get_command(ctx, \"rm\")\n    assert cmd is not None\n    assert cmd.name == \"remove\"\n    assert cli.list_commands(ctx) == [\"remove\"]\n```\n\n## Out of scope\n- Aliases for options or arguments.\n- Shell completion for command aliases.\n- Automatic alias generation or abbreviation matching.\n\n## Constraints\n- Existing behaviour and existing tests must keep working.\n- No new dependencies.\n",
+ "test_path": "tests/test_kk_command_aliases.py",
+ "test_code": "import pytest\n\n\n# covers: R1, R2\ndef test_command_and_decorator_aliases_init():\n    command_cls = getattr(click, \"Command\")\n    cmd = command_cls(name=\"foo\", aliases=[\"f\", \"fo\"])\n    assert cmd.aliases == [\"f\", \"fo\"]\n\n    cmd_default = command_cls(name=\"bar\")\n    assert cmd_default.aliases == []\n\n    command_dec = getattr(click, \"command\")\n\n    @command_dec(aliases=[\"baz\"])\n    def my_cmd():\n        pass\n\n    assert my_cmd.aliases == [\"baz\"]\n\n    group_dec = getattr(click, \"group\")\n\n    @group_dec(aliases=[\"grp\"])\n    def my_grp():\n        pass\n\n    assert my_grp.aliases == [\"grp\"]\n\n\n# covers: R3\ndef test_group_get_command_resolution():\n    @click.group()\n    def cli():\n        pass\n\n    @cli.command(aliases=[\"rm\", \"del\"])\n    def remove():\n        pass\n\n    @cli.command(aliases=[\"remove\"])  # conflict test\n    def other():\n        pass\n\n    with click.Context(cli) as ctx:\n        # Primary name\n        cmd = cli.get_command(ctx, \"remove\")\n        assert cmd is not None\n        assert cmd.name == \"remove\"\n\n        # Alias resolution\n        cmd_rm = cli.get_command(ctx, \"rm\")\n        assert cmd_rm is not None\n        assert cmd_rm.name == \"remove\"\n\n        cmd_del = cli.get_command(ctx, \"del\")\n        assert cmd_del is not None\n        assert cmd_del.name == \"remove\"\n\n        # Primary takes precedence over alias if both exist\n        cmd_conflict = cli.get_command(ctx, \"remove\")\n        assert cmd_conflict.name == \"remove\"\n\n\n# covers: R4\ndef test_group_invocation_with_alias(runner):\n    @click.group()\n    def cli():\n        pass\n\n    @cli.command(aliases=[\"rm\", \"del\"])\n    def remove():\n        click.echo(\"removed-action\")\n\n    result = runner.invoke(cli, [\"rm\"])\n    assert result.exit_code == 0\n    assert \"removed-action\" in result.output\n\n    result2 = runner.invoke(cli, [\"del\"])\n    assert result2.exit_code == 0\n    assert \"removed-action\" in result2.output\n\n\n# covers: R5\ndef test_list_commands_excludes_aliases():\n    @click.group()\n    def cli():\n        pass\n\n    @cli.command(aliases=[\"rm\", \"del\"])\n    def remove():\n        pass\n\n    @cli.command()\n    def list_only():\n        pass\n\n    with click.Context(cli) as ctx:\n        cmds = cli.list_commands(ctx)\n        assert \"remove\" in cmds\n        assert \"list_only\" in cmds\n        assert \"rm\" not in cmds\n        assert \"del\" not in cmds\n\n\n# covers: R6\ndef test_help_output_formats_aliases(runner):\n    @click.group()\n    def cli():\n        pass\n\n    @cli.command(aliases=[\"rm\", \"del\"])\n    def remove():\n        \"\"\"Remove item.\"\"\"\n        pass\n\n    @cli.command()\n    def plain():\n        \"\"\"Plain item.\"\"\"\n        pass\n\n    result = runner.invoke(cli, [\"--help\"])\n    assert result.exit_code == 0\n    assert \"remove (rm, del)\" in result.output\n    assert \"plain\" in result.output\n    assert \"plain (\" not in result.output\n",
+ "patch": "",
+ "history": [
+  {
+   "stage": "statement",
+   "event": "draft",
+   "attempt": 1,
+   "passed": true,
+   "problems": []
+  },
+  {
+   "stage": "tests",
+   "event": "fairness",
+   "attempt": 1,
+   "passed": true,
+   "critique": ""
+  },
+  {
+   "stage": "tests",
+   "event": "fail_at_base",
+   "attempt": 1,
+   "f2p": [
+    "tests/test_kk_command_aliases.py::test_command_aliases_default_and_sequence",
+    "tests/test_kk_command_aliases.py::test_decorators_accept_aliases",
+    "tests/test_kk_command_aliases.py::test_get_command_by_primary_and_alias",
+    "tests/test_kk_command_aliases.py::test_get_command_primary_takes_precedence_over_alias",
+    "tests/test_kk_command_aliases.py::test_help_output_formats_aliases",
+    "tests/test_kk_command_aliases.py::test_invoke_nested_group_via_alias",
+    "tests/test_kk_command_aliases.py::test_invoke_subcommand_via_alias_and_context_names",
+    "tests/test_kk_command_aliases.py::test_list_commands_excludes_aliases"
+   ],
+   "passing_at_base": [],
+   "collection_errors": [],
+   "critique": ""
+  },
+  {
+   "stage": "implement",
+   "event": "result",
+   "attempt": 1,
+   "passed": false,
+   "rounds": 4,
+   "failing": [
+    "tests/test_kk_command_aliases.py::test_help_output_formats_aliases",
+    "tests/test_kk_command_aliases.py::test_list_commands_excludes_aliases"
+   ],
+   "log": [
+    {
+     "round": 1,
+     "model": "gemini-4-hydrogen",
+     "edits": 5,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_command_aliases.py::test_help_output_formats_aliases",
+      "tests/test_kk_command_aliases.py::test_list_commands_excludes_aliases"
+     ]
+    },
+    {
+     "round": 2,
+     "model": "gemini-4-hydrogen",
+     "edits": 0,
+     "apply_problems": [
+      "no edit blocks found in the reply"
+     ],
+     "f2p_failing": [
+      "tests/test_kk_command_aliases.py::test_help_output_formats_aliases",
+      "tests/test_kk_command_aliases.py::test_list_commands_excludes_aliases"
+     ]
+    },
+    {
+     "round": 3,
+     "model": "gemini-3.6-flash",
+     "edits": 1,
+     "apply_problems": [],
+     "f2p_failing": [],
+     "p2p_broken": [
+      "tests/test_basic.py::test_choice_argument_optional_metavar",
+      "tests/test_command_decorators.py::test_generate_name[init_data]",
+      "tests/test_command_decorators.py::test_generate_name[init_data_cmd]",
+      "tests/test_command_decorators.py::test_generate_name[init_data_command]",
+      "tests/test_command_decorators.py::test_generate_name[init_data_group]",
+      "tests/test_command_decorators.py::test_generate_name[init_data_grp]",
+      "tests/test_commands.py::test_auto_shorthelp",
+      "tests/test_context.py::test_no_state_leaks",
+      "tests/test_formatting.py::test_wrapping_long_command_name",
+      "tests/test_formatting.py::test_wrapping_long_options_strings",
+      "tests/test_options.py::test_show_envvar_auto_prefix_dash_in_command"
+     ]
+    },
+    {
+     "round": 4,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 1,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_command_aliases.py::test_help_output_formats_aliases",
+      "tests/test_kk_command_aliases.py::test_list_commands_excludes_aliases"
+     ]
+    }
+   ]
+  },
+  {
+   "stage": "tests",
+   "event": "fairness",
+   "attempt": 1,
+   "passed": true,
+   "critique": ""
+  },
+  {
+   "stage": "tests",
+   "event": "fail_at_base",
+   "attempt": 1,
+   "f2p": [
+    "tests/test_kk_command_aliases.py::test_command_and_decorator_aliases_init",
+    "tests/test_kk_command_aliases.py::test_group_get_command_resolution",
+    "tests/test_kk_command_aliases.py::test_group_invocation_with_alias",
+    "tests/test_kk_command_aliases.py::test_help_output_formats_aliases",
+    "tests/test_kk_command_aliases.py::test_list_commands_excludes_aliases"
+   ],
+   "passing_at_base": [],
+   "collection_errors": [],
+   "critique": ""
+  },
+  {
+   "stage": "implement",
+   "event": "result",
+   "attempt": 2,
+   "passed": false,
+   "rounds": 4,
+   "failing": [
+    "tests/test_kk_command_aliases.py::test_command_and_decorator_aliases_init",
+    "tests/test_kk_command_aliases.py::test_group_get_command_resolution",
+    "tests/test_kk_command_aliases.py::test_group_invocation_with_alias",
+    "tests/test_kk_command_aliases.py::test_help_output_formats_aliases",
+    "tests/test_kk_command_aliases.py::test_list_commands_excludes_aliases"
+   ],
+   "log": [
+    {
+     "round": 1,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 3,
+     "apply_problems": [
+      "SEARCH block for src/click/core.py does not match the current file (starts with 'no_args_is_help: bool')",
+      "SEARCH block for src/click/core.py does not match the current file (starts with 'def get_command(self, ctx: Context, cmd_name: str) -> Command | None:')"
+     ],
+     "f2p_failing": [
+      "tests/test_kk_command_aliases.py::test_command_and_decorator_aliases_init",
+      "tests/test_kk_command_aliases.py::test_group_get_command_resolution",
+      "tests/test_kk_command_aliases.py::test_group_invocation_with_alias",
+      "tests/test_kk_command_aliases.py::test_help_output_formats_aliases",
+      "tests/test_kk_command_aliases.py::test_list_commands_excludes_aliases"
+     ]
+    },
+    {
+     "round": 2,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 4,
+     "apply_problems": [
+      "SEARCH block for src/click/core.py does not match the current file (starts with 'hidden: bool')",
+      "SEARCH block for src/click/core.py does not match the current file (starts with 'def get_command(self, ctx: Context, cmd_name: str) -> Command | None:')",
+      "SEARCH block for src/click/core.py does not match the current file (starts with 'def format_commands(self, ctx: Context, formatter: HelpFormatter) -> None:')"
+     ],
+     "f2p_failing": [
+      "tests/test_kk_command_aliases.py::test_command_and_decorator_aliases_init",
+      "tests/test_kk_command_aliases.py::test_group_get_command_resolution",
+      "tests/test_kk_command_aliases.py::test_group_invocation_with_alias",
+      "tests/test_kk_command_aliases.py::test_help_output_formats_aliases",
+      "tests/test_kk_command_aliases.py::test_list_commands_excludes_aliases"
+     ]
+    },
+    {
+     "round": 3,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 0,
+     "apply_problems": [
+      "no edit blocks found in the reply"
+     ],
+     "f2p_failing": [
+      "tests/test_kk_command_aliases.py::test_command_and_decorator_aliases_init",
+      "tests/test_kk_command_aliases.py::test_group_get_command_resolution",
+      "tests/test_kk_command_aliases.py::test_group_invocation_with_alias",
+      "tests/test_kk_command_aliases.py::test_help_output_formats_aliases",
+      "tests/test_kk_command_aliases.py::test_list_commands_excludes_aliases"
+     ]
+    },
+    {
+     "round": 4,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 2,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_command_aliases.py::test_command_and_decorator_aliases_init",
+      "tests/test_kk_command_aliases.py::test_group_get_command_resolution",
+      "tests/test_kk_command_aliases.py::test_group_invocation_with_alias",
+      "tests/test_kk_command_aliases.py::test_help_output_formats_aliases",
+      "tests/test_kk_command_aliases.py::test_list_commands_excludes_aliases"
+     ]
+    }
+   ]
+  },
+  {
+   "stage": "factory",
+   "event": "rejected",
+   "reason": "G4/G5: no implementation passed all feature tests without regressions; still failing ['test_command_and_decorator_aliases_init', 'test_group_get_command_resolution', 'test_group_invocation_with_alias', 'test_help_output_formats_aliases']"
+  },
+  {
+   "stage": "factory",
+   "event": "done",
+   "status": "rejected",
+   "seconds": 39.1
+  }
+ ]
+}

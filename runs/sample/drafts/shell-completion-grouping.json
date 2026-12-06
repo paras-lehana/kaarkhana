@@ -1,0 +1,400 @@
+{
+ "task": "click-shell-completion-grouping",
+ "status": "passed",
+ "candidate": {
+  "id": "shell-completion-grouping",
+  "title": "Support category grouping metadata on CompletionItem",
+  "summary": "Add a category parameter to CompletionItem allowing completions to be tagged with a group category name. Shell completion renderers (such as Zsh and Fish) use categories to display completions under separate section headers.",
+  "subsystem": "completion",
+  "change_kind": "validation_rule",
+  "surface": "environment",
+  "public_api": [
+   "click.shell_completion.CompletionItem(category=...)"
+  ],
+  "files_likely": [
+   "src/click/shell_completion.py"
+  ],
+  "acceptance": [
+   "CompletionItem('git', category='Commands') initializes with item.category == 'Commands'.",
+   "ZshComplete formats completions with category descriptions into zsh group completion syntax.",
+   "FishComplete includes category tags in completion descriptions when category is specified."
+  ],
+  "novelty_terms": [
+   "category"
+  ],
+  "difficulty": "M"
+ },
+ "gates": {
+  "G1_novelty": {
+   "name": "G1_novelty",
+   "passed": true,
+   "details": {
+    "terms": [
+     "category"
+    ],
+    "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+    "hits": {},
+    "nondeterministic": []
+   },
+   "seconds": 0.02
+  },
+  "G2_statement": {
+   "name": "G2_statement",
+   "passed": true,
+   "details": {
+    "requirements": [
+     "R1",
+     "R2",
+     "R3",
+     "R4",
+     "R5",
+     "R6",
+     "R7"
+    ],
+    "words": 383,
+    "problems": []
+   },
+   "seconds": 0.0
+  },
+  "G8_fairness": {
+   "name": "G8_fairness",
+   "passed": true,
+   "details": {
+    "tests": [
+     {
+      "name": "test_completion_item_category_init_and_slots",
+      "covers": [
+       "R1",
+       "R2"
+      ],
+      "verdict": "aligned",
+      "reason": "Verifies initialization, default value, and slot presence as specified in R1 and R2."
+     },
+     {
+      "name": "test_zsh_format_completion_with_category_and_help",
+      "covers": [
+       "R3",
+       "R4"
+      ],
+      "verdict": "aligned",
+      "reason": "Checks zsh formatting with non-empty category and help strings correctly."
+     },
+     {
+      "name": "test_zsh_format_completion_with_category_no_help",
+      "covers": [
+       "R3",
+       "R4"
+      ],
+      "verdict": "aligned",
+      "reason": "Checks zsh formatting with non-empty category and no/empty help correctly."
+     },
+     {
+      "name": "test_zsh_format_completion_escapes_colons_with_category",
+      "covers": [
+       "R4"
+      ],
+      "verdict": "aligned",
+      "reason": "Verifies that colons are escaped in value when category is present."
+     },
+     {
+      "name": "test_zsh_format_completion_without_category_or_empty_category",
+      "covers": [
+       "R5"
+      ],
+      "verdict": "aligned",
+      "reason": "Verifies fallback to previous behavior when category is None or empty."
+     },
+     {
+      "name": "test_fish_format_completion_with_category_and_help",
+      "covers": [
+       "R6"
+      ],
+      "verdict": "aligned",
+      "reason": "Checks fish formatting with category, help, and character escaping."
+     },
+     {
+      "name": "test_fish_format_completion_with_category_no_help",
+      "covers": [
+       "R6"
+      ],
+      "verdict": "aligned",
+      "reason": "Checks fish formatting with category and no/empty help."
+     },
+     {
+      "name": "test_fish_format_completion_without_category_or_empty_category",
+      "covers": [
+       "R7"
+      ],
+      "verdict": "aligned",
+      "reason": "Verifies fish formatting falls back to previous behavior when category is None or empty."
+     }
+    ],
+    "uncovered": [],
+    "judge_model": "gemini-3.5-flash-lite"
+   },
+   "seconds": 0.0
+  },
+  "G3_fail_at_base": {
+   "name": "G3_fail_at_base",
+   "passed": true,
+   "details": {
+    "f2p": [
+     "tests/test_kk_shell_completion_grouping.py::test_completion_item_category_init_and_slots",
+     "tests/test_kk_shell_completion_grouping.py::test_fish_format_completion_with_category_and_help",
+     "tests/test_kk_shell_completion_grouping.py::test_fish_format_completion_with_category_no_help",
+     "tests/test_kk_shell_completion_grouping.py::test_zsh_format_completion_escapes_colons_with_category",
+     "tests/test_kk_shell_completion_grouping.py::test_zsh_format_completion_with_category_and_help",
+     "tests/test_kk_shell_completion_grouping.py::test_zsh_format_completion_with_category_no_help"
+    ],
+    "passing_at_base": [
+     "tests/test_kk_shell_completion_grouping.py::test_fish_format_completion_without_category_or_empty_category",
+     "tests/test_kk_shell_completion_grouping.py::test_zsh_format_completion_without_category_or_empty_category"
+    ],
+    "collection_errors": [],
+    "critique": ""
+   },
+   "seconds": 1.86
+  },
+  "G4_pass_with_patch": {
+   "name": "G4_pass_with_patch",
+   "passed": true,
+   "details": {
+    "f2p": 6,
+    "rounds": 1
+   },
+   "seconds": 0.0
+  },
+  "G5_no_regression": {
+   "name": "G5_no_regression",
+   "passed": true,
+   "details": {
+    "p2p": 2434
+   },
+   "seconds": 0.0
+  },
+  "G7_mutation": {
+   "name": "G7_mutation",
+   "passed": true,
+   "details": {
+    "total": 12,
+    "killed": 10,
+    "survived": 2,
+    "invalid": 0,
+    "kill_rate": 0.8333333333333334,
+    "results": [
+     {
+      "id": "m01",
+      "operator": "drop_stmt",
+      "file": "src/click/shell_completion.py",
+      "line_in_patch": 16,
+      "original": "__slots__ = (\"value\", \"type\", \"help\", \"category\", \"_info\")",
+      "mutated": "pass",
+      "outcome": "killed"
+     },
+     {
+      "id": "m02",
+      "operator": "drop_stmt",
+      "file": "src/click/shell_completion.py",
+      "line_in_patch": 29,
+      "original": "self.category: str | None = category",
+      "mutated": "pass",
+      "outcome": "killed"
+     },
+     {
+      "id": "m03",
+      "operator": "negate_cond",
+      "file": "src/click/shell_completion.py",
+      "line_in_patch": 38,
+      "original": "if item.category:",
+      "mutated": "if not (item.category):",
+      "outcome": "killed"
+     },
+     {
+      "id": "m04",
+      "operator": "drop_stmt",
+      "file": "src/click/shell_completion.py",
+      "line_in_patch": 39,
+      "original": "descr = f\"[{item.category}] {item.help}\" if item.help else f\"[{item.category}]\"",
+      "mutated": "pass",
+      "outcome": "killed"
+     },
+     {
+      "id": "m05",
+      "operator": "bool_flip",
+      "file": "src/click/shell_completion.py",
+      "line_in_patch": 41,
+      "original": "descr = item.help or \"_\"",
+      "mutated": "descr = item.help and \"_\"",
+      "outcome": "survived"
+     },
+     {
+      "id": "m06",
+      "operator": "cmp_flip",
+      "file": "src/click/shell_completion.py",
+      "line_in_patch": 51,
+      "original": "value = item.value.replace(\":\", r\"\\:\") if descr != \"_\" else item.value",
+      "mutated": "value = item.value.replace(\":\", r\"\\:\") if descr == \"_\" else item.value",
+      "outcome": "killed"
+     },
+     {
+      "id": "m07",
+      "operator": "return_none",
+      "file": "src/click/shell_completion.py",
+      "line_in_patch": 52,
+      "original": "return f\"{item.type}\\n{value}\\n{descr}\"",
+      "mutated": "return None",
+      "outcome": "killed"
+     },
+     {
+      "id": "m08",
+      "operator": "negate_cond",
+      "file": "src/click/shell_completion.py",
+      "line_in_patch": 63,
+      "original": "if item.category:",
+      "mutated": "if not (item.category):",
+      "outcome": "killed"
+     },
+     {
+      "id": "m09",
+      "operator": "drop_stmt",
+      "file": "src/click/shell_completion.py",
+      "line_in_patch": 64,
+      "original": "descr = f\"[{item.category}] {item.help}\" if item.help else f\"[{item.category}]\"",
+      "mutated": "pass",
+      "outcome": "killed"
+     },
+     {
+      "id": "m10",
+      "operator": "bool_flip",
+      "file": "src/click/shell_completion.py",
+      "line_in_patch": 66,
+      "original": "descr = item.help or \"\"",
+      "mutated": "descr = item.help and \"\"",
+      "outcome": "survived"
+     },
+     {
+      "id": "m11",
+      "operator": "negate_cond",
+      "file": "src/click/shell_completion.py",
+      "line_in_patch": 68,
+      "original": "if descr:",
+      "mutated": "if not (descr):",
+      "outcome": "killed"
+     },
+     {
+      "id": "m12",
+      "operator": "return_none",
+      "file": "src/click/shell_completion.py",
+      "line_in_patch": 70,
+      "original": "return f\"{item.type},{item.value}\\t{descr}\"",
+      "mutated": "return None",
+      "outcome": "killed"
+     }
+    ],
+    "skipped_non_code": [],
+    "threshold": 0.6
+   },
+   "seconds": 17.91
+  },
+  "G6_stability": {
+   "name": "G6_stability",
+   "passed": true,
+   "details": {
+    "repeats": [
+     {
+      "base_all_fail": true,
+      "patched_f2p_pass": true,
+      "patched_p2p_pass": true
+     },
+     {
+      "base_all_fail": true,
+      "patched_f2p_pass": true,
+      "patched_p2p_pass": true
+     }
+    ]
+   },
+   "seconds": 35.35
+  }
+ },
+ "f2p": [
+  "tests/test_kk_shell_completion_grouping.py::test_completion_item_category_init_and_slots",
+  "tests/test_kk_shell_completion_grouping.py::test_fish_format_completion_with_category_and_help",
+  "tests/test_kk_shell_completion_grouping.py::test_fish_format_completion_with_category_no_help",
+  "tests/test_kk_shell_completion_grouping.py::test_zsh_format_completion_escapes_colons_with_category",
+  "tests/test_kk_shell_completion_grouping.py::test_zsh_format_completion_with_category_and_help",
+  "tests/test_kk_shell_completion_grouping.py::test_zsh_format_completion_with_category_no_help"
+ ],
+ "instruction": "# Support category grouping metadata on CompletionItem\n\n## Context\nCLI applications with many commands, options, or completion values often benefit from grouping suggestions under named categories (such as \"Commands\", \"Options\", or \"Files\"). Adding a `category` attribute to `CompletionItem` lets custom and built-in shell completers attach group metadata to completion items so that shell completion renderers like Zsh and Fish can display category information alongside completions.\n\n## Requirements\nR1. `CompletionItem.__init__` accepts an optional `category: str | None = None` parameter and stores it on `self.category` (included in `__slots__`).\nR2. Calling `CompletionItem(\"git\", category=\"Commands\")` initializes an instance with `item.category == \"Commands\"`, and omitting `category` initializes `item.category` to `None`.\nR3. `ZshComplete.format_completion(item)` includes the category in the description line when `item.category` is a non-empty string: if `item.help` is also present, the description is `f\"[{item.category}] {item.help}\"`; if `item.help` is `None` or empty, the description is `f\"[{item.category}]\"`.\nR4. In `ZshComplete.format_completion(item)`, when `item.category` is a non-empty string, colons in `item.value` are escaped as `r\"\\:\"` because the description is not `\"_\"`, and the returned string has the form `f\"{item.type}\\n{value}\\n{descr}\"`.\nR5. When `item.category` is `None` or empty, `ZshComplete.format_completion(item)` produces the exact same output as before (`help_ = item.help or \"_\"`, escaping colons in `item.value` only when `help_ != \"_\"`).\nR6. `FishComplete.format_completion(item)` includes a category tag in the description after `\\t` when `item.category` is a non-empty string: if `item.help` is also present, the description is `f\"[{item.category}] {item.help}\"` (with `\\n` escaped as `\\\\n` and `\\t` replaced by a space); if `item.help` is `None` or empty, the description is `f\"[{item.category}]\"`.\nR7. When `item.category` is `None` or empty, `FishComplete.format_completion(item)` produces the exact same output as before.\n\n## Public API\n- `click.shell_completion.CompletionItem(value, type=\"plain\", help=None, category=None, **kwargs)`\n  - `item.category`: `str | None` attribute on `CompletionItem` instances.\n\n## Examples\n```python\nfrom click.shell_completion import CompletionItem, FishComplete, ZshComplete\n\nitem = CompletionItem(\"git\", help=\"Run git\", category=\"Commands\")\nassert item.category == \"Commands\"\n\nzsh = ZshComplete(cli, {}, \"mycli\", \"_MYCLI_COMPLETE\")\nassert zsh.format_completion(item) == \"plain\\ngit\\n[Commands] Run git\"\n\nfish = FishComplete(cli, {}, \"mycli\", \"_MYCLI_COMPLETE\")\nassert fish.format_completion(item) == \"plain,git\\t[Commands] Run git\"\n\nitem_no_help = CompletionItem(\"status\", category=\"Commands\")\nassert zsh.format_completion(item_no_help) == \"plain\\nstatus\\n[Commands]\"\nassert fish.format_completion(item_no_help) == \"plain,status\\t[Commands]\"\n```\n\n## Out of scope\n- Changing `BashComplete` or `PowerShellComplete` formatting.\n- Modifying the shell completion script templates (`_SOURCE_ZSH`, `_SOURCE_FISH`, `_SOURCE_BASH`, `_SOURCE_POWERSHELL`).\n- Automatically assigning categories to built-in `Command`, `Group`, or `Parameter` completions.\n\n## Constraints\n- Existing behaviour and existing tests must keep working.\n- No new dependencies.\n",
+ "test_path": "tests/test_kk_shell_completion_grouping.py",
+ "test_code": "import click\nfrom click.shell_completion import CompletionItem, FishComplete, ZshComplete\n\n\n# covers: R1, R2\ndef test_completion_item_category_init_and_slots():\n    item = CompletionItem(\"git\", category=\"Commands\")\n    assert item.category == \"Commands\"\n\n    default_item = CompletionItem(\"git\")\n    assert default_item.category is None\n\n    assert \"category\" in CompletionItem.__slots__\n\n\n# covers: R3, R4\ndef test_zsh_format_completion_with_category_and_help():\n    cli = click.Command(\"mycli\")\n    zsh = ZshComplete(cli, {}, \"mycli\", \"_MYCLI_COMPLETE\")\n\n    item = CompletionItem(\"git\", help=\"Run git\", category=\"Commands\")\n    assert zsh.format_completion(item) == \"plain\\ngit\\n[Commands] Run git\"\n\n    dir_item = CompletionItem(\"src\", type=\"dir\", help=\"Source\", category=\"Files\")\n    assert zsh.format_completion(dir_item) == \"dir\\nsrc\\n[Files] Source\"\n\n\n# covers: R3, R4\ndef test_zsh_format_completion_with_category_no_help():\n    cli = click.Command(\"mycli\")\n    zsh = ZshComplete(cli, {}, \"mycli\", \"_MYCLI_COMPLETE\")\n\n    item_none = CompletionItem(\"status\", category=\"Commands\")\n    assert zsh.format_completion(item_none) == \"plain\\nstatus\\n[Commands]\"\n\n    item_empty = CompletionItem(\"status\", help=\"\", category=\"Commands\")\n    assert zsh.format_completion(item_empty) == \"plain\\nstatus\\n[Commands]\"\n\n\n# covers: R4\ndef test_zsh_format_completion_escapes_colons_with_category():\n    cli = click.Command(\"mycli\")\n    zsh = ZshComplete(cli, {}, \"mycli\", \"_MYCLI_COMPLETE\")\n\n    item_no_help = CompletionItem(\"foo:bar\", category=\"Options\")\n    assert zsh.format_completion(item_no_help) == \"plain\\nfoo\\\\:bar\\n[Options]\"\n\n    item_with_help = CompletionItem(\"foo:bar\", help=\"Baz\", category=\"Options\")\n    assert zsh.format_completion(item_with_help) == \"plain\\nfoo\\\\:bar\\n[Options] Baz\"\n\n\n# covers: R5\ndef test_zsh_format_completion_without_category_or_empty_category():\n    cli = click.Command(\"mycli\")\n    zsh = ZshComplete(cli, {}, \"mycli\", \"_MYCLI_COMPLETE\")\n\n    assert zsh.format_completion(CompletionItem(\"foo:bar\")) == \"plain\\nfoo:bar\\n_\"\n    assert (\n        zsh.format_completion(CompletionItem(\"foo:bar\", category=\"\"))\n        == \"plain\\nfoo:bar\\n_\"\n    )\n    assert (\n        zsh.format_completion(CompletionItem(\"foo:bar\", help=\"Baz\", category=None))\n        == \"plain\\nfoo\\\\:bar\\nBaz\"\n    )\n    assert (\n        zsh.format_completion(CompletionItem(\"foo:bar\", help=\"Baz\", category=\"\"))\n        == \"plain\\nfoo\\\\:bar\\nBaz\"\n    )\n\n\n# covers: R6\ndef test_fish_format_completion_with_category_and_help():\n    cli = click.Command(\"mycli\")\n    fish = FishComplete(cli, {}, \"mycli\", \"_MYCLI_COMPLETE\")\n\n    item = CompletionItem(\"git\", help=\"Run git\", category=\"Commands\")\n    assert fish.format_completion(item) == \"plain,git\\t[Commands] Run git\"\n\n    escaped_item = CompletionItem(\n        \"git\", help=\"Line1\\nLine2\\tTab\", category=\"Commands\"\n    )\n    assert (\n        fish.format_completion(escaped_item)\n        == \"plain,git\\t[Commands] Line1\\\\nLine2 Tab\"\n    )\n\n\n# covers: R6\ndef test_fish_format_completion_with_category_no_help():\n    cli = click.Command(\"mycli\")\n    fish = FishComplete(cli, {}, \"mycli\", \"_MYCLI_COMPLETE\")\n\n    item_none = CompletionItem(\"status\", category=\"Commands\")\n    assert fish.format_completion(item_none) == \"plain,status\\t[Commands]\"\n\n    item_empty = CompletionItem(\"status\", help=\"\", category=\"Commands\")\n    assert fish.format_completion(item_empty) == \"plain,status\\t[Commands]\"\n\n\n# covers: R7\ndef test_fish_format_completion_without_category_or_empty_category():\n    cli = click.Command(\"mycli\")\n    fish = FishComplete(cli, {}, \"mycli\", \"_MYCLI_COMPLETE\")\n\n    assert fish.format_completion(CompletionItem(\"status\")) == \"plain,status\"\n    assert (\n        fish.format_completion(CompletionItem(\"status\", category=\"\"))\n        == \"plain,status\"\n    )\n    assert (\n        fish.format_completion(CompletionItem(\"git\", help=\"Run git\", category=None))\n        == \"plain,git\\tRun git\"\n    )\n    assert (\n        fish.format_completion(CompletionItem(\"git\", help=\"Run git\", category=\"\"))\n        == \"plain,git\\tRun git\"\n    )\n",
+ "patch": "diff --git a/src/click/shell_completion.py b/src/click/shell_completion.py\nindex 9cf2314..5adf248 100644\n--- a/src/click/shell_completion.py\n+++ b/src/click/shell_completion.py\n@@ -78,23 +78,26 @@ class CompletionItem(t.Generic[_ValueT_co]):\n     :param type: Tells the shell script to provide special completion\n         support for the type. Click uses ``\"dir\"`` and ``\"file\"``.\n     :param help: String shown next to the value if supported.\n+    :param category: Optional category name for grouping completions.\n     :param kwargs: Arbitrary metadata. The built-in implementations\n         don't use this, but custom type completions paired with custom\n         shell support could use it.\n     \"\"\"\n \n-    __slots__ = (\"value\", \"type\", \"help\", \"_info\")\n+    __slots__ = (\"value\", \"type\", \"help\", \"category\", \"_info\")\n \n     def __init__(\n         self,\n         value: _ValueT_co,\n         type: str = \"plain\",\n         help: str | None = None,\n+        category: str | None = None,\n         **kwargs: t.Any,\n     ) -> None:\n         self.value: _ValueT_co = value\n         self.type: str = type\n         self.help: str | None = help\n+        self.category: str | None = category\n         self._info = kwargs\n \n     def __getattr__(self, name: str) -> t.Any:\n@@ -463,7 +466,10 @@ class ZshComplete(ShellComplete):\n         return args, incomplete\n \n     def format_completion(self, item: CompletionItem[str]) -> str:\n-        help_ = item.help or \"_\"\n+        if item.category:\n+            descr = f\"[{item.category}] {item.help}\" if item.help else f\"[{item.category}]\"\n+        else:\n+            descr = item.help or \"_\"\n         # The zsh completion script uses `_describe` on items with help texts (which\n         # splits the item help from the item value at the first unescaped colon) and\n         # `compadd` on items without help text (which uses the item value as-is and does\n@@ -472,8 +478,8 @@ class ZshComplete(ShellComplete):\n         #\n         # (The zsh completion script is potentially widely deployed, and thus harder to\n         # fix than this method.)\n-        value = item.value.replace(\":\", r\"\\:\") if help_ != \"_\" else item.value\n-        return f\"{item.type}\\n{value}\\n{help_}\"\n+        value = item.value.replace(\":\", r\"\\:\") if descr != \"_\" else item.value\n+        return f\"{item.type}\\n{value}\\n{descr}\"\n \n \n class FishComplete(ShellComplete):\n@@ -506,9 +512,14 @@ class FishComplete(ShellComplete):\n         # Command substitutions found in ARGUMENTS should return a newline-\n         # separated list of arguments, and each argument may optionally have a tab\n         # character followed by the argument description.\n-        if item.help:\n-            help_ = item.help.replace(\"\\n\", \"\\\\n\").replace(\"\\t\", \" \")\n-            return f\"{item.type},{item.value}\\t{help_}\"\n+        if item.category:\n+            descr = f\"[{item.category}] {item.help}\" if item.help else f\"[{item.category}]\"\n+        else:\n+            descr = item.help or \"\"\n+\n+        if descr:\n+            descr = descr.replace(\"\\n\", \"\\\\n\").replace(\"\\t\", \" \")\n+            return f\"{item.type},{item.value}\\t{descr}\"\n \n         return f\"{item.type},{item.value}\"\n \n",
+ "history": [
+  {
+   "stage": "statement",
+   "event": "draft",
+   "attempt": 1,
+   "passed": true,
+   "problems": []
+  },
+  {
+   "stage": "tests",
+   "event": "fairness",
+   "attempt": 1,
+   "passed": true,
+   "critique": ""
+  },
+  {
+   "stage": "tests",
+   "event": "fail_at_base",
+   "attempt": 1,
+   "f2p": [
+    "tests/test_kk_shell_completion_grouping.py::test_completion_item_category_init_and_slots",
+    "tests/test_kk_shell_completion_grouping.py::test_fish_format_completion_with_category_and_help",
+    "tests/test_kk_shell_completion_grouping.py::test_fish_format_completion_with_category_no_help",
+    "tests/test_kk_shell_completion_grouping.py::test_zsh_format_completion_escapes_colons_with_category",
+    "tests/test_kk_shell_completion_grouping.py::test_zsh_format_completion_with_category_and_help",
+    "tests/test_kk_shell_completion_grouping.py::test_zsh_format_completion_with_category_no_help"
+   ],
+   "passing_at_base": [
+    "tests/test_kk_shell_completion_grouping.py::test_fish_format_completion_without_category_or_empty_category",
+    "tests/test_kk_shell_completion_grouping.py::test_zsh_format_completion_without_category_or_empty_category"
+   ],
+   "collection_errors": [],
+   "critique": ""
+  },
+  {
+   "stage": "implement",
+   "event": "result",
+   "attempt": 1,
+   "passed": true,
+   "rounds": 1,
+   "failing": [],
+   "log": [
+    {
+     "round": 1,
+     "model": "gemini-4-hydrogen",
+     "edits": 3,
+     "apply_problems": [],
+     "f2p_failing": [],
+     "p2p_broken": []
+    }
+   ]
+  },
+  {
+   "stage": "mutation",
+   "event": "report",
+   "attempt": 1,
+   "kill_rate": 0.8333333333333334,
+   "killed": 10,
+   "survived": 2,
+   "invalid": 0,
+   "skipped_non_code": 0
+  },
+  {
+   "stage": "factory",
+   "event": "done",
+   "status": "passed",
+   "seconds": 76.6
+  }
+ ]
+}

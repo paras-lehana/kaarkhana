@@ -1,0 +1,428 @@
+[
+ {
+  "id": "duration-param-type",
+  "title": "Add Duration parameter type for parsing time spans into timedelta",
+  "summary": "Introduce click.Duration (and click.DURATION) to convert human-readable time span strings such as '10s', '5m', '2h', and '1d' into datetime.timedelta objects. This allows CLI commands accepting time intervals to parse inputs cleanly without manual regex or integer multiplication.",
+  "subsystem": "types",
+  "change_kind": "new_param_type",
+  "surface": "cli_parsing",
+  "public_api": [
+   "click.Duration",
+   "click.DURATION"
+  ],
+  "files_likely": [
+   "src/click/types.py",
+   "src/click/__init__.py"
+  ],
+  "acceptance": [
+   "Duration().convert('10s', None, None) returns datetime.timedelta(seconds=10).",
+   "Duration().convert('1d2h30m5s', None, None) returns datetime.timedelta(days=1, hours=2, minutes=30, seconds=5).",
+   "Invalid strings like '10x' raise BadParameter exception.",
+   "click.DURATION is available as a pre-instantiated singleton instance of Duration."
+  ],
+  "novelty_terms": [
+   "Duration",
+   "DURATION"
+  ],
+  "difficulty": "M"
+ },
+ {
+  "id": "mutually-exclusive-options",
+  "title": "Support mutually exclusive option groups via Option parameter",
+  "summary": "Allow options to specify mutually_exclusive_with accepting a list of option names that cannot be provided together on the command line. If a user passes two mutually exclusive options, Click raises a BadOptionUsage exception detailing the conflict.",
+  "subsystem": "options",
+  "change_kind": "cross_param_interaction",
+  "surface": "cli_parsing",
+  "public_api": [
+   "click.Option(mutually_exclusive_with=...)"
+  ],
+  "files_likely": [
+   "src/click/core.py"
+  ],
+  "acceptance": [
+   "Passing both --foo and --bar raises BadOptionUsage when --foo has mutually_exclusive_with=['bar'].",
+   "Passing only --foo or only --bar succeeds without raising an exception.",
+   "Unsupplied default values do not trigger mutual exclusion errors.",
+   "Error message specifies that --foo and --bar cannot be used together."
+  ],
+  "novelty_terms": [
+   "mutually_exclusive_with"
+  ],
+  "difficulty": "M"
+ },
+ {
+  "id": "command-aliases",
+  "title": "Support command aliases for subcommands in Group",
+  "summary": "Add an aliases list parameter to Command and decorator constructors so subcommands can be invoked using alternative short names. When resolved by a parent Group, an alias resolves to the target command while preserving the underlying command name.",
+  "subsystem": "commands",
+  "change_kind": "new_attribute",
+  "surface": "cli_parsing",
+  "public_api": [
+   "click.Command(aliases=...)",
+   "click.command(aliases=...)",
+   "click.group(aliases=...)"
+  ],
+  "files_likely": [
+   "src/click/core.py",
+   "src/click/decorators.py"
+  ],
+  "acceptance": [
+   "@group.command(aliases=['rm', 'del']) allows invoking the subcommand using 'rm' or 'del'.",
+   "Group.get_command(ctx, 'rm') returns the command registered with alias 'rm'.",
+   "Group.list_commands(ctx) lists only primary command names unless explicitly configured.",
+   "Subcommand help output renders aliases alongside the primary command name (e.g. 'remove (rm, del)')."
+  ],
+  "novelty_terms": [
+   "aliases"
+  ],
+  "difficulty": "M"
+ },
+ {
+  "id": "help-option-groups",
+  "title": "Support section headings for option groups in help text",
+  "summary": "Allow options to specify a help_group string attribute so options in --help output are organized under custom titled sections instead of all appearing in a single 'Options' block.",
+  "subsystem": "help",
+  "change_kind": "output_format",
+  "surface": "help_text",
+  "public_api": [
+   "click.Option(help_group=...)"
+  ],
+  "files_likely": [
+   "src/click/core.py",
+   "src/click/formatting.py"
+  ],
+  "acceptance": [
+   "Options with help_group='Database Options' render under a 'Database Options:' section heading in help output.",
+   "Options without help_group continue to render under the standard 'Options:' heading.",
+   "Help sections preserve the relative order in which option groups are declared."
+  ],
+  "novelty_terms": [
+   "help_group"
+  ],
+  "difficulty": "M"
+ },
+ {
+  "id": "prompt-select-menu",
+  "title": "Add prompt_select function for choosing items from a list",
+  "summary": "Introduce click.prompt_select() to present a numbered menu of choices to the user in interactive terminal sessions. The user inputs a choice index or exact value, and the function returns the selected item.",
+  "subsystem": "termui",
+  "change_kind": "new_api",
+  "surface": "interactive_prompt",
+  "public_api": [
+   "click.prompt_select"
+  ],
+  "files_likely": [
+   "src/click/termui.py",
+   "src/click/__init__.py"
+  ],
+  "acceptance": [
+   "prompt_select('Pick a color', ['red', 'green', 'blue']) renders numbered options '1) red', '2) green', '3) blue'.",
+   "Entering '2' returns 'green'.",
+   "Entering an invalid index re-prompts until a valid choice is submitted.",
+   "Passing default allows pressing Enter to pick the default option."
+  ],
+  "novelty_terms": [
+   "prompt_select"
+  ],
+  "difficulty": "M"
+ },
+ {
+  "id": "context-meta-scope",
+  "title": "Add Context.scoped_meta context manager for temporary metadata",
+  "summary": "Add a Context.scoped_meta(**kwargs) context manager that temporarily sets keys in ctx.meta and restores previous meta values upon exit. This simplifies sharing state across nested command callbacks without permanent mutation.",
+  "subsystem": "context",
+  "change_kind": "new_api",
+  "surface": "python_api",
+  "public_api": [
+   "click.Context.scoped_meta"
+  ],
+  "files_likely": [
+   "src/click/core.py"
+  ],
+  "acceptance": [
+   "Inside with ctx.scoped_meta(verbose=True):, ctx.meta['verbose'] returns True.",
+   "Exiting the with block restores ctx.meta['verbose'] to its previous value (or deletes it if un-set).",
+   "Nested scoped_meta calls clean up in LIFO order."
+  ],
+  "novelty_terms": [
+   "scoped_meta"
+  ],
+  "difficulty": "S"
+ },
+ {
+  "id": "cli-runner-prompt-input",
+  "title": "Support explicit prompt responses list in CliRunner.invoke",
+  "summary": "Extend CliRunner.invoke() to accept prompt_responses as a list of strings to be fed sequentially into interactive prompts. This avoids manually constructing newline-separated input strings in test cases.",
+  "subsystem": "testing",
+  "change_kind": "new_api",
+  "surface": "test_harness",
+  "public_api": [
+   "click.testing.CliRunner.invoke(prompt_responses=...)"
+  ],
+  "files_likely": [
+   "src/click/testing.py"
+  ],
+  "acceptance": [
+   "Passing prompt_responses=['Alice', 'y'] automatically feeds 'Alice' and 'y' into successive prompt calls.",
+   "If prompt_responses contains more items than prompts invoked, extra items are ignored without error.",
+   "Passing both prompt_responses and a non-None input parameter raises ValueError."
+  ],
+  "novelty_terms": [
+   "prompt_responses"
+  ],
+  "difficulty": "S"
+ },
+ {
+  "id": "shell-completion-grouping",
+  "title": "Support category grouping metadata on CompletionItem",
+  "summary": "Add a category parameter to CompletionItem allowing completions to be tagged with a group category name. Shell completion renderers (such as Zsh and Fish) use categories to display completions under separate section headers.",
+  "subsystem": "completion",
+  "change_kind": "validation_rule",
+  "surface": "environment",
+  "public_api": [
+   "click.shell_completion.CompletionItem(category=...)"
+  ],
+  "files_likely": [
+   "src/click/shell_completion.py"
+  ],
+  "acceptance": [
+   "CompletionItem('git', category='Commands') initializes with item.category == 'Commands'.",
+   "ZshComplete formats completions with category descriptions into zsh group completion syntax.",
+   "FishComplete includes category tags in completion descriptions when category is specified."
+  ],
+  "novelty_terms": [
+   "category"
+  ],
+  "difficulty": "M"
+ },
+ {
+  "id": "argument-nargs-bounds",
+  "title": "Support min_args and max_args validation on variadic Argument",
+  "summary": "Add min_args and max_args parameters to Argument when nargs=-1. This validates that the number of positional argument values supplied falls within specified lower and upper bounds.",
+  "subsystem": "arguments",
+  "change_kind": "validation_rule",
+  "surface": "cli_parsing",
+  "public_api": [
+   "click.Argument(min_args=..., max_args=...)"
+  ],
+  "files_likely": [
+   "src/click/core.py"
+  ],
+  "acceptance": [
+   "Argument(['src'], nargs=-1, min_args=2) raises BadArgumentUsage if fewer than 2 arguments are provided.",
+   "Argument(['src'], nargs=-1, max_args=4) raises BadArgumentUsage if more than 4 arguments are provided.",
+   "Positional arguments count validation runs after option parsing."
+  ],
+  "novelty_terms": [
+   "min_args",
+   "max_args"
+  ],
+  "difficulty": "M"
+ },
+ {
+  "id": "echo-table-formatting",
+  "title": "Add echo_table utility function for aligned tabular output",
+  "summary": "Add a click.echo_table(headers, rows) utility function to format and print tabular data with automatically calculated column widths to terminal or file streams.",
+  "subsystem": "utils",
+  "change_kind": "new_api",
+  "surface": "python_api",
+  "public_api": [
+   "click.echo_table"
+  ],
+  "files_likely": [
+   "src/click/utils.py",
+   "src/click/__init__.py"
+  ],
+  "acceptance": [
+   "echo_table(['Name', 'Age'], [['Alice', '30'], ['Bob', '25']]) prints properly aligned tabular output.",
+   "Supports file, color, and padding parameters.",
+   "ANSI escape sequences in cells are excluded from column width calculations."
+  ],
+  "novelty_terms": [
+   "echo_table"
+  ],
+  "difficulty": "M"
+ },
+ {
+  "id": "regex-param-type",
+  "title": "Add Regex parameter type for string pattern validation",
+  "summary": "Introduce click.Regex(pattern, flags=0) parameter type that validates command-line input strings against a regular expression pattern and raises BadParameter on mismatch.",
+  "subsystem": "types",
+  "change_kind": "validation_rule",
+  "surface": "cli_parsing",
+  "public_api": [
+   "click.Regex"
+  ],
+  "files_likely": [
+   "src/click/types.py",
+   "src/click/__init__.py"
+  ],
+  "acceptance": [
+   "Regex(r'^\\d{3}-\\d{4}$').convert('123-4567', None, None) returns '123-4567'.",
+   "Regex(r'^\\d+$').convert('abc', None, None) raises BadParameter with a clear pattern error message.",
+   "Accepts either string patterns or pre-compiled re.Pattern objects."
+  ],
+  "novelty_terms": [
+   "Regex"
+  ],
+  "difficulty": "S"
+ },
+ {
+  "id": "option-required-if",
+  "title": "Add required_if conditional constraint to Option",
+  "summary": "Add required_if attribute to Option specifying that an option becomes required if another designated option or parameter is present on the command line.",
+  "subsystem": "options",
+  "change_kind": "error_behaviour",
+  "surface": "cli_parsing",
+  "public_api": [
+   "click.Option(required_if=...)"
+  ],
+  "files_likely": [
+   "src/click/core.py"
+  ],
+  "acceptance": [
+   "Option(['--port'], required_if='host') raises MissingParameter if --host is provided without --port.",
+   "If --host is omitted, --port is not required.",
+   "required_if accepts a parameter name string or a list/tuple of parameter names."
+  ],
+  "novelty_terms": [
+   "required_if"
+  ],
+  "difficulty": "M"
+ },
+ {
+  "id": "command-fallback-handler",
+  "title": "Add fallback_command to Group for handling unknown subcommands",
+  "summary": "Allow Group to specify a fallback_command callback or Command that is invoked when an unknown subcommand name is given, passing unparsed subcommand arguments to the fallback command instead of failing with NoSuchCommand.",
+  "subsystem": "commands",
+  "change_kind": "error_behaviour",
+  "surface": "cli_parsing",
+  "public_api": [
+   "click.Group(fallback_command=...)"
+  ],
+  "files_likely": [
+   "src/click/core.py"
+  ],
+  "acceptance": [
+   "Running 'cli unknown_sub --flag' when fallback_command is set forwards 'unknown_sub' and ['--flag'] to fallback_command.",
+   "Explicitly registered subcommands still take precedence over fallback_command.",
+   "If fallback_command is None, invalid subcommands raise NoSuchCommand as usual."
+  ],
+  "novelty_terms": [
+   "fallback_command"
+  ],
+  "difficulty": "L"
+ },
+ {
+  "id": "group-sort-commands",
+  "title": "Support sort_commands option on Group for command order preservation",
+  "summary": "Add a sort_commands attribute to Group. When set to False, subcommands in help output retain their declaration or registration order instead of being sorted alphabetically.",
+  "subsystem": "help",
+  "change_kind": "new_attribute",
+  "surface": "help_text",
+  "public_api": [
+   "click.Group(sort_commands=...)"
+  ],
+  "files_likely": [
+   "src/click/core.py"
+  ],
+  "acceptance": [
+   "@click.group(sort_commands=False) with subcommands zebra, apple, banana lists them as zebra, apple, banana in --help.",
+   "Default sort_commands=True preserves existing alphabetical sorting behavior."
+  ],
+  "novelty_terms": [
+   "sort_commands"
+  ],
+  "difficulty": "S"
+ },
+ {
+  "id": "prompt-mask-char",
+  "title": "Support hide_input_char in prompt for custom password masking",
+  "summary": "Add hide_input_char option to click.prompt() and Option(hide_input_char=...). When hide_input=True, if hide_input_char is set (e.g. '*'), typed characters are masked with that character instead of being hidden completely.",
+  "subsystem": "termui",
+  "change_kind": "output_format",
+  "surface": "interactive_prompt",
+  "public_api": [
+   "click.prompt(hide_input_char=...)",
+   "click.Option(hide_input_char=...)"
+  ],
+  "files_likely": [
+   "src/click/termui.py",
+   "src/click/core.py"
+  ],
+  "acceptance": [
+   "prompt('Password', hide_input=True, hide_input_char='*') echoes '*' per typed character in raw terminal mode.",
+   "When hide_input_char is None (default), standard silent hidden input behavior is preserved."
+  ],
+  "novelty_terms": [
+   "hide_input_char"
+  ],
+  "difficulty": "M"
+ },
+ {
+  "id": "context-cleanup-callbacks",
+  "title": "Support priority ordering in Context.call_on_close",
+  "summary": "Enhance Context.call_on_close(callback, priority=0) to accept a numerical priority parameter so cleanup functions execute in explicit priority order when the context closes.",
+  "subsystem": "context",
+  "change_kind": "cross_param_interaction",
+  "surface": "python_api",
+  "public_api": [
+   "click.Context.call_on_close(priority=...)"
+  ],
+  "files_likely": [
+   "src/click/core.py"
+  ],
+  "acceptance": [
+   "Callbacks with higher priority values execute before callbacks with lower priority values upon ctx.close().",
+   "Callbacks registered with equal priority execute in LIFO order.",
+   "Default priority=0 maintains backward compatibility for existing code."
+  ],
+  "novelty_terms": [
+   "priority"
+  ],
+  "difficulty": "S"
+ },
+ {
+  "id": "argument-show-envvar",
+  "title": "Support show_envvar in Argument help formatting",
+  "summary": "Add show_envvar parameter to Argument. When set to True, the environment variable assigned to the argument is rendered in the help output description, matching Option(show_envvar=True).",
+  "subsystem": "arguments",
+  "change_kind": "output_format",
+  "surface": "help_text",
+  "public_api": [
+   "click.Argument(show_envvar=...)"
+  ],
+  "files_likely": [
+   "src/click/core.py"
+  ],
+  "acceptance": [
+   "Argument(['src'], envvar='SRC_PATH', help='Source path.', show_envvar=True) renders '[env var: SRC_PATH]' in positional arguments help.",
+   "Context show_envvar setting applies to arguments when not overridden explicitly."
+  ],
+  "novelty_terms": [],
+  "difficulty": "S"
+ },
+ {
+  "id": "open-file-atomic-backup",
+  "title": "Support backup_extension parameter in open_file for atomic writes",
+  "summary": "Add backup_extension parameter to click.open_file() when writing in atomic mode (atomic=True). Before replacing the destination file, a backup copy of the original file is preserved with the specified file extension.",
+  "subsystem": "utils",
+  "change_kind": "new_attribute",
+  "surface": "environment",
+  "public_api": [
+   "click.open_file(backup_extension=...)"
+  ],
+  "files_likely": [
+   "src/click/utils.py"
+  ],
+  "acceptance": [
+   "open_file('config.json', mode='w', atomic=True, backup_extension='.bak') creates 'config.json.bak' with original contents upon close.",
+   "If original file does not exist, no backup file is created.",
+   "If write operation fails before close, original file and backup state remain unchanged."
+  ],
+  "novelty_terms": [
+   "backup_extension"
+  ],
+  "difficulty": "M"
+ }
+]

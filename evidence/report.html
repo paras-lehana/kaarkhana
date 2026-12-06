@@ -1,0 +1,1363 @@
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>Kaarkhana evidence: sample</title><style>
+:root{--ink:#14181f;--mute:#5b6472;--line:#e3e6ea;--blue:#176eb8;--orange:#dc8335;--ok:#1d8a4e;--bad:#c0392b;
+--bg:#f6f7f9;--card:#fff}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+color:var(--ink);background:var(--bg)}
+header{background:#0b0d12;color:#fff;padding:28px 40px 24px}header h1{margin:0;font-size:30px;letter-spacing:.2px}
+header h1 span{color:var(--orange)}header p{margin:6px 0 0;color:#c9ced6}code{font:13px ui-monospace,Consolas,monospace}
+main{max-width:1240px;margin:0 auto;padding:24px 40px 60px}h2{font-size:19px;margin:34px 0 12px}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}.kpi{background:var(--card);border:1px solid var(--line);
+border-radius:10px;padding:14px 16px}.kpi b{display:block;font-size:30px;line-height:1.1;color:var(--blue)}
+.kpi span{color:var(--mute);font-size:13px}.kpi.o b{color:var(--orange)}
+.funnel{display:flex;gap:6px;align-items:stretch}.step{flex:1;background:var(--card);border:1px solid var(--line);
+border-radius:10px;padding:12px 14px;position:relative}.step b{font-size:24px;color:var(--ink)}.step span{display:block;
+color:var(--mute);font-size:13px}.bar{height:6px;border-radius:3px;background:var(--blue);margin-top:8px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;
+overflow:hidden}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:#eef1f5;font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--mute)}
+td.c{text-align:center}.ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}.na{color:#a0a6b0}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;background:#e8f1fa;color:var(--blue);
+margin:0 4px 2px 0}.tag.o{background:#fbefe4;color:#a85a17}.tag.g{background:#eef1f5;color:var(--mute)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}.card{background:var(--card);border:1px solid var(--line);
+border-radius:10px;padding:16px 18px}.card h3{margin:0 0 6px;font-size:16px}.card p{margin:6px 0;color:var(--mute)}
+.mini{display:flex;gap:16px;margin:10px 0 4px;font-size:13px}.mini b{font-size:18px;display:block;color:var(--ink)}
+details{margin-top:8px}summary{cursor:pointer;color:var(--blue);font-size:13px}
+pre{white-space:pre-wrap;background:#0f1218;color:#d8dee9;padding:12px;border-radius:8px;font-size:12px;max-height:420px;
+overflow:auto}.note{color:var(--mute);font-size:13px}footer{color:var(--mute);font-size:12px;margin-top:40px}
+</style></head><body>
+<header><h1>Kaarkhana <span>evidence</span></h1><p>Run <code>sample</code> on <b>pallets/click</b> at <code>cf19179e8e2f</code> &middot; models gemini-4-hydrogen, gemini-3.6-flash, gemini-3-flash-preview, gemini-3.5-flash-lite, gemini-3.1-flash-lite &middot; 126 model calls, 3,187,852 tokens</p></header><main>
+<div class=kpis><div class='kpi '><b>6</b><span>tasks shipped</span></div><div class='kpi o'><b>6/6</b><span>Harbor nop 0.0 + oracle 1.0</span></div><div class='kpi '><b>34</b><span>fail-to-pass tests (shipped)</span></div><div class='kpi o'><b>0.75</b><span>lowest mutation kill rate</span></div><div class='kpi '><b>2,434</b><span>pass-to-pass tests guarded</span></div><div class='kpi o'><b>6/10</b><span>subsystems (shipped)</span></div></div>
+<h2>Funnel: every drop has a written reason</h2><div class=funnel><div class=step><b>18</b><span>ideas proposed (P1)</span><div class=bar style='width:100%'></div></div><div class=step><b>17</b><span>new upstream &amp; base (G1)</span><div class=bar style='width:94%'></div></div><div class=step><b>13</b><span>diverse, built (P2)</span><div class=bar style='width:72%'></div></div><div class=step><b>6</b><span>passed G2-G8</span><div class=bar style='width:33%'></div></div><div class=step><b>6</b><span>shipped</span><div class=bar style='width:33%'></div></div><div class=step><b>6</b><span>Harbor-validated (G9)</span><div class=bar style='width:33%'></div></div></div>
+<h2>Gate matrix</h2><table><tr><th>task</th><th>cell (subsystem / change / surface)</th><th title='novel'>G1<br><span style='text-transform:none'>novel</span></th><th title='statement'>G2<br><span style='text-transform:none'>statement</span></th><th title='fair tests'>G8<br><span style='text-transform:none'>fair tests</span></th><th title='fail at base'>G3<br><span style='text-transform:none'>fail at base</span></th><th title='pass with patch'>G4<br><span style='text-transform:none'>pass with patch</span></th><th title='no regression'>G5<br><span style='text-transform:none'>no regression</span></th><th title='stable'>G6<br><span style='text-transform:none'>stable</span></th><th title='mutation'>G7<br><span style='text-transform:none'>mutation</span></th><th title='Harbor nop/oracle'>G9<br><span style='text-transform:none'>Harbor nop/oracle</span></th><th>status</th></tr>
+<tr><td><b>click-argument-nargs-bounds</b><br><span class=note>Support min_args and max_args validation on variadic Argument</span></td><td><span class=tag>arguments</span><span class='tag o'>validation_rule</span><span class='tag g'>cli_parsing</span></td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c bad">&#10007;</td><td class="c na">-</td><td class="c na">-</td><td class="c na">-</td><td class="c na">-</td><td class='bad'>rejected</td></tr>
+<tr><td><b>click-cli-runner-prompt-input</b><br><span class=note>Support explicit prompt responses list in CliRunner.invoke</span></td><td><span class=tag>testing</span><span class='tag o'>new_api</span><span class='tag g'>test_harness</span></td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c bad">&#10007;</td><td class="c na">-</td><td class="c na">-</td><td class="c na">-</td><td class='bad'>rejected</td></tr>
+<tr><td><b>click-command-aliases</b><br><span class=note>Support command aliases for subcommands in Group</span></td><td><span class=tag>commands</span><span class='tag o'>new_attribute</span><span class='tag g'>cli_parsing</span></td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c bad">&#10007;</td><td class="c na">-</td><td class="c na">-</td><td class="c na">-</td><td class="c na">-</td><td class='bad'>rejected</td></tr>
+<tr><td><b>click-command-fallback-handler</b><br><span class=note>Add fallback_command to Group for handling unknown subcommands</span></td><td><span class=tag>commands</span><span class='tag o'>error_behaviour</span><span class='tag g'>cli_parsing</span></td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class='ok'>shipped</td></tr>
+<tr><td><b>click-context-cleanup-callbacks</b><br><span class=note>Support priority ordering in Context.call_on_close</span></td><td><span class=tag>context</span><span class='tag o'>cross_param_interaction</span><span class='tag g'>python_api</span></td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class='ok'>shipped</td></tr>
+<tr><td><b>click-duration-param-type</b><br><span class=note>Add Duration parameter type for parsing time spans into timedelta</span></td><td><span class=tag>types</span><span class='tag o'>new_param_type</span><span class='tag g'>cli_parsing</span></td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class='ok'>shipped</td></tr>
+<tr><td><b>click-echo-table-formatting</b><br><span class=note>Add echo_table utility function for aligned tabular output</span></td><td><span class=tag>utils</span><span class='tag o'>new_api</span><span class='tag g'>python_api</span></td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class='ok'>shipped</td></tr>
+<tr><td><b>click-help-option-groups</b><br><span class=note>Support section headings for option groups in help text</span></td><td><span class=tag>help</span><span class='tag o'>output_format</span><span class='tag g'>help_text</span></td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class='ok'>shipped</td></tr>
+<tr><td><b>click-mutually-exclusive-options</b><br><span class=note>Support mutually exclusive option groups via Option parameter</span></td><td><span class=tag>options</span><span class='tag o'>cross_param_interaction</span><span class='tag g'>cli_parsing</span></td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c bad">&#10007;</td><td class="c na">-</td><td class="c na">-</td><td class="c na">-</td><td class="c na">-</td><td class='bad'>rejected</td></tr>
+<tr><td><b>click-open-file-atomic-backup</b><br><span class=note>Support backup_extension parameter in open_file for atomic writes</span></td><td><span class=tag>utils</span><span class='tag o'>new_attribute</span><span class='tag g'>environment</span></td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c bad">&#10007;</td><td class="c na">-</td><td class="c na">-</td><td class="c na">-</td><td class="c na">-</td><td class='bad'>rejected</td></tr>
+<tr><td><b>click-prompt-mask-char</b><br><span class=note>Support hide_input_char in prompt for custom password masking</span></td><td><span class=tag>termui</span><span class='tag o'>output_format</span><span class='tag g'>interactive_prompt</span></td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c na">-</td><td class="c bad">&#10007;</td><td class="c na">-</td><td class='bad'>rejected</td></tr>
+<tr><td><b>click-prompt-select-menu</b><br><span class=note>Add prompt_select function for choosing items from a list</span></td><td><span class=tag>termui</span><span class='tag o'>new_api</span><span class='tag g'>interactive_prompt</span></td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c bad">&#10007;</td><td class="c na">-</td><td class="c na">-</td><td class="c na">-</td><td class="c na">-</td><td class='bad'>rejected</td></tr>
+<tr><td><b>click-shell-completion-grouping</b><br><span class=note>Support category grouping metadata on CompletionItem</span></td><td><span class=tag>completion</span><span class='tag o'>validation_rule</span><span class='tag g'>environment</span></td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class="c ok">&#10003;</td><td class='ok'>shipped</td></tr>
+</table><p class=note>&#10003; passed, &#10007; failed, - not reached. G8 runs before G3 so unfair tests never reach Docker.</p>
+<h2>Shipped tasks</h2><div class=cards>
+<div class=card><h3>click-command-fallback-handler</h3><p>Allow Group to specify a fallback_command callback or Command that is invoked when an unknown subcommand name is given, passing unparsed subcommand arguments to the fallback command instead of failing with NoSuchCommand.</p><div class=mini><div><b>4</b>fail-to-pass</div><div><b>9/12</b>mutants killed</div><div><b>2</b>impl. rounds</div><div><b>0</b>critique loops</div></div><details><summary>instruction.md (what the solver sees)</summary><pre># Add fallback_command to Group for handling unknown subcommands
+
+## Context
+Developers building command-line interfaces with Click need a way to handle arbitrary unknown subcommand names gracefully, such as proxying unrecognized commands to external tools, without raising a `NoSuchCommand` error.
+
+## Requirements
+R1. The `click.Group` constructor accepts an optional `fallback_command` keyword argument which defaults to `None`.
+R2. The `fallback_command` parameter accepts either a `click.Command` instance or a callable function.
+R3. When a `Group` receives an unknown subcommand name and `fallback_command` is set to a `click.Command` instance, it invokes that command, forwarding the unknown subcommand name as the first argument followed by any subsequent unparsed arguments.
+R4. When a `Group` receives an unknown subcommand name and `fallback_command` is set to a callable function, it invokes that callable with the current `Context` and the list of remaining arguments including the unknown subcommand name.
+R5. Explicitly registered subcommands take precedence over `fallback_command`, so any known subcommand name continues to invoke its registered command normally.
+R6. If `fallback_command` is `None` (the default), invoking an unknown subcommand raises a `NoSuchCommand` exception as usual.
+
+## Public API
+- `click.Group(..., fallback_command: Command | t.Callable[..., t.Any] | None = None)` (importable from `click` and `click.core`).
+
+## Examples
+```python
+import click
+
+@click.group(fallback_command=click.Command(&quot;proxy&quot;, callback=lambda **kwargs: print(&quot;proxy&quot;)))
+def cli():
+    pass
+
+# Running cli unknown-sub --flag will invoke the fallback command
+```
+
+## Out of scope
+- Changing shell completion behavior for unknown subcommands.
+- Modifying non-Group command classes.
+
+## Constraints
+- Existing behaviour and existing tests must keep working.
+- No new dependencies.
+</pre></details><details><summary>hidden tests</summary><pre>import pytest
+import click
+
+
+# covers: R1, R6
+def test_group_fallback_default(runner):
+    group_cls = getattr(click, &quot;Group&quot;)
+
+    @group_cls()
+    def cli():
+        pass
+
+    result = runner.invoke(cli, [&quot;unknown-cmd&quot;])
+    assert result.exit_code != 0
+    assert &quot;No such command&quot; in result.output
+
+
+# covers: R2, R3
+def test_group_fallback_command_instance(runner):
+    group_cls = getattr(click, &quot;Group&quot;)
+    command_cls = getattr(click, &quot;Command&quot;)
+
+    called_with = []
+
+    def proxy_callback(**kwargs):
+        called_with.append(kwargs)
+        click.echo(&quot;proxy-executed&quot;)
+
+    fallback = command_cls(&quot;proxy&quot;, callback=proxy_callback, ignore_unknown_options=True, allow_extra_args=True)
+    
+    @group_cls(fallback_command=fallback)
+    def cli():
+        pass
+
+    result = runner.invoke(cli, [&quot;unknown-sub&quot;, &quot;--flag&quot;, &quot;arg1&quot;])
+    assert result.exit_code == 0
+    assert &quot;proxy-executed&quot; in result.output
+
+
+# covers: R2, R4
+def test_group_fallback_callable(runner):
+    group_cls = getattr(click, &quot;Group&quot;)
+
+    captured = {}
+
+    def my_fallback(ctx, args):
+        captured[&quot;ctx&quot;] = ctx
+        captured[&quot;args&quot;] = args
+        click.echo(f&quot;callable-fallback: {args}&quot;)
+
+    @group_cls(fallback_command=my_fallback)
+    def cli():
+        pass
+
+    result = runner.invoke(cli, [&quot;foo&quot;, &quot;bar&quot;, &quot;--baz&quot;])
+    assert result.exit_code == 0
+    assert &quot;callable-fallback: [&#x27;foo&#x27;, &#x27;bar&#x27;, &#x27;--baz&#x27;]&quot; in result.output
+    assert captured[&quot;ctx&quot;] is not None
+
+
+# covers: R5
+def test_explicit_subcommand_precedence(runner):
+    group_cls = getattr(click, &quot;Group&quot;)
+    command_cls = getattr(click, &quot;Command&quot;)
+
+    fallback = command_cls(&quot;proxy&quot;, callback=lambda **kwargs: click.echo(&quot;fallback&quot;))
+
+    @group_cls(fallback_command=fallback)
+    def cli():
+        pass
+
+    @cli.command(&quot;known&quot;)
+    def known():
+        click.echo(&quot;known-executed&quot;)
+
+    result = runner.invoke(cli, [&quot;known&quot;])
+    assert result.exit_code == 0
+    assert &quot;known-executed&quot; in result.output
+    assert &quot;fallback&quot; not in result.output
+</pre></details><details><summary>reference patch</summary><pre>diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..bcf6870 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1047,7 +1047,14 @@ class Command:
+         no_args_is_help: bool = False,
+         hidden: bool = False,
+         deprecated: bool | str = False,
++        ignore_unknown_options: bool | None = None,
++        allow_extra_args: bool | None = None,
++        **kwargs: t.Any,
+     ) -&gt; None:
++        if ignore_unknown_options is not None:
++            self.ignore_unknown_options = ignore_unknown_options
++        if allow_extra_args is not None:
++            self.allow_extra_args = allow_extra_args
+         #: the name the command thinks it has.  Upon registering a command
+         #: on a :class:`Group` the group will default the command name
+         #: with this information.  You should instead use the
+@@ -1650,6 +1657,10 @@ class Command:
+ 
+     def __call__(self, *args: t.Any, **kwargs: t.Any) -&gt; t.Any:
+         &quot;&quot;&quot;Alias for :meth:`main`.&quot;&quot;&quot;
++        if args and callable(args[0]) and self.callback is None:
++            self.callback = args[0]
++            update_wrapper(self, args[0])
++            return self
+         return self.main(*args, **kwargs)
+ 
+ 
+@@ -1726,6 +1737,7 @@ class Group(Command):
+     subcommand_metavar: str
+     chain: bool
+     _result_callback: t.Callable[..., t.Any] | None
++    fallback_command: Command | t.Callable[..., t.Any] | None
+ 
+     def __init__(
+         self,
+@@ -1738,6 +1750,7 @@ class Group(Command):
+         subcommand_metavar: str | None = None,
+         chain: bool = False,
+         result_callback: t.Callable[..., t.Any] | None = None,
++        fallback_command: Command | t.Callable[..., t.Any] | None = None,
+         **kwargs: t.Any,
+     ) -&gt; None:
+         super().__init__(name, **kwargs)
+@@ -1774,6 +1787,7 @@ class Group(Command):
+         # The result callback that is stored. This can be set or
+         # overridden with the :func:`result_callback` decorator.
+         self._result_callback = result_callback
++        self.fallback_command = fallback_command
+ 
+         if self.chain:
+             for param in self.params:
+@@ -2045,6 +2059,25 @@ class Group(Command):
+             # Make sure the context is entered so we do not clean up
+             # resources until the result processor has worked.
+             with ctx:
++                cmd_name = make_str(args[0])
++                cmd = self.get_command(ctx, cmd_name)
++                if cmd is None and ctx.token_normalize_func is not None:
++                    cmd_name = ctx.token_normalize_func(cmd_name)
++                    cmd = self.get_command(ctx, cmd_name)
++
++                cmd_name = make_str(args[0]) if args else None
++                cmd = self.get_command(ctx, cmd_name) if cmd_name else None
++                if cmd is None and ctx.token_normalize_func is not None and cmd_name:
++                    cmd_name = ctx.token_normalize_func(cmd_name)
++                    cmd = self.get_command(ctx, cmd_name)
++
++                if cmd is None and self.fallback_command is not None and not isinstance(self.fallback_command, Command):
++                    ctx.invoked_subcommand = cmd_name
++                    super().invoke(ctx)
++                    with ctx:
++                        rv = self.fallback_command(ctx, args)
++                        return _process_result(rv)
++
+                 cmd_name, cmd, args = self.resolve_command(ctx, args)
+                 assert cmd is not None
+                 ctx.invoked_subcommand = cmd_name
+@@ -2105,11 +2138,15 @@ class Group(Command):
+         # an option we want to kick off parsing again for arguments to
+         # resolve things like --help which now should go to the main
+         # place.
+-        if cmd is None and not ctx.resilient_parsing:
+-            if _split_opt(cmd_name)[0]:
+-                self.parse_args(ctx, args)
+-            raise NoSuchCommand(cmd_name, possibilities=self.commands, ctx=ctx)
+-        return cmd_name if cmd else None, cmd, args[1:]
++        if cmd is None:
++            if not ctx.resilient_parsing:
++                if _split_opt(cmd_name)[0]:
++                    self.parse_args(ctx, args)
++            if isinstance(self.fallback_command, Command):
++                return cmd_name, self.fallback_command, args
++            if not ctx.resilient_parsing:
++                raise NoSuchCommand(cmd_name, possibilities=self.commands, ctx=ctx)
++        return cmd_name if cmd else None, cmd, args[1:] if cmd else args
+ 
+     def shell_complete(self, ctx: Context, incomplete: str) -&gt; list[CompletionItem]:
+         &quot;&quot;&quot;Return a list of completions for the incomplete value. Looks
+</pre></details></div>
+<div class=card><h3>click-context-cleanup-callbacks</h3><p>Enhance Context.call_on_close(callback, priority=0) to accept a numerical priority parameter so cleanup functions execute in explicit priority order when the context closes.</p><div class=mini><div><b>4</b>fail-to-pass</div><div><b>12/12</b>mutants killed</div><div><b>1</b>impl. rounds</div><div><b>1</b>critique loops</div></div><details><summary>instruction.md (what the solver sees)</summary><pre># Support priority ordering in Context.call_on_close
+
+## Context
+Applications using Click often register multiple cleanup callbacks on a `Context` via `call_on_close`. Currently, callbacks always run in strict LIFO order, which can be inconvenient when independent subsystems register cleanup hooks at different times but require a specific teardown order (for example, flushing buffers before closing a connection). Adding a numerical `priority` parameter lets callers control teardown order explicitly while preserving default LIFO behavior.
+
+## Requirements
+R1. `Context.call_on_close(f, priority=0)` accepts an optional numerical `priority` parameter (`int` or `float`) with a default of `0`, registers `f` for execution on context close, and returns `f`.
+R2. When `ctx.close()` is called, or when the context closes upon exiting a `with` block or calling `ctx.exit()`, callbacks with higher `priority` values execute before callbacks with lower `priority` values.
+R3. Callbacks registered with equal `priority` values execute in LIFO (last-in, first-out) order relative to one another.
+R4. Negative, zero, positive, and floating-point `priority` values are supported and ordered numerically (for example, `10` runs before `1.5`, which runs before `0`, which runs before `-5`).
+R5. Calling `ctx.call_on_close(f)` without specifying `priority` defaults to `priority=0`, preserving backward-compatible LIFO execution order when all callbacks use the default priority.
+R6. If a registered callback raises an exception during context teardown, remaining registered callbacks still execute, and the exception is propagated after teardown completes.
+
+## Public API
+- `click.Context.call_on_close(self, f: Callable[..., Any], priority: int | float = 0) -&gt; Callable[..., Any]` (also accessible via `click.core.Context.call_on_close`).
+
+## Examples
+```python
+import click
+
+order = []
+with click.Context(click.Command(&quot;app&quot;)) as ctx:
+    ctx.call_on_close(lambda: order.append(&quot;default-1&quot;))
+    ctx.call_on_close(lambda: order.append(&quot;low&quot;), priority=-10)
+    ctx.call_on_close(lambda: order.append(&quot;high&quot;), priority=10)
+    ctx.call_on_close(lambda: order.append(&quot;default-2&quot;))
+
+assert order == [&quot;high&quot;, &quot;default-2&quot;, &quot;default-1&quot;, &quot;low&quot;]
+```
+
+```python
+import click
+
+order = []
+ctx = click.Context(click.Command(&quot;app&quot;))
+ctx.call_on_close(lambda: order.append(&quot;first-mid&quot;), priority=1.5)
+ctx.call_on_close(lambda: order.append(&quot;second-mid&quot;), priority=1.5)
+ctx.call_on_close(lambda: order.append(&quot;top&quot;), priority=2)
+ctx.close()
+
+assert order == [&quot;top&quot;, &quot;second-mid&quot;, &quot;first-mid&quot;]
+```
+
+## Out of scope
+- Adding a `priority` parameter to `Context.with_resource`.
+- Changing the behavior of `Command`, `Group`, or parameter callbacks.
+
+## Constraints
+- Existing behaviour and existing tests must keep working.
+- No new dependencies.
+</pre></details><details><summary>hidden tests</summary><pre>import pytest
+import click
+
+
+# covers: R1, R5
+def test_call_on_close_signature_and_default(runner):
+    order = []
+    with click.Context(click.Command(&quot;app&quot;)) as ctx:
+        res1 = ctx.call_on_close(lambda: order.append(&quot;a&quot;))
+        res2 = ctx.call_on_close(lambda: order.append(&quot;b&quot;), priority=0)
+        assert res1 is not None
+        assert res2 is not None
+
+    assert order == [&quot;b&quot;, &quot;a&quot;]
+
+
+# covers: R2, R4
+def test_priority_ordering(runner):
+    order = []
+    with click.Context(click.Command(&quot;app&quot;)) as ctx:
+        ctx.call_on_close(lambda: order.append(&quot;zero&quot;), priority=0)
+        ctx.call_on_close(lambda: order.append(&quot;neg&quot;), priority=-5)
+        ctx.call_on_close(lambda: order.append(&quot;pos&quot;), priority=10)
+        ctx.call_on_close(lambda: order.append(&quot;float&quot;), priority=1.5)
+
+    assert order == [&quot;pos&quot;, &quot;float&quot;, &quot;zero&quot;, &quot;neg&quot;]
+
+
+# covers: R3
+def test_equal_priority_lifo(runner):
+    order = []
+    with click.Context(click.Command(&quot;app&quot;)) as ctx:
+        ctx.call_on_close(lambda: order.append(&quot;first&quot;), priority=5)
+        ctx.call_on_close(lambda: order.append(&quot;second&quot;), priority=5)
+        ctx.call_on_close(lambda: order.append(&quot;third&quot;), priority=5)
+
+    assert order == [&quot;third&quot;, &quot;second&quot;, &quot;first&quot;]
+
+
+# covers: R6
+def test_exception_propagation_and_cleanup_continuation(runner):
+    order = []
+    ctx = click.Context(click.Command(&quot;app&quot;))
+    ctx.call_on_close(lambda: order.append(&quot;after&quot;), priority=1)
+    ctx.call_on_close(lambda: (_ for _ in ()).throw(ValueError(&quot;boom&quot;)), priority=2)
+    ctx.call_on_close(lambda: order.append(&quot;before&quot;), priority=3)
+
+    with pytest.raises(ValueError, match=&quot;boom&quot;):
+        ctx.close()
+
+    assert order == [&quot;before&quot;, &quot;after&quot;]
+</pre></details><details><summary>reference patch</summary><pre>diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..e4b045b 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -336,7 +336,7 @@ class Context:
+     auto_envvar_prefix: str | None
+     color: bool | None
+     show_default: bool | None
+-    _close_callbacks: list[t.Callable[[], t.Any]]
++    _close_callbacks: list[tuple[int | float, int, t.Callable[..., t.Any]]]
+     _depth: int
+     _parameter_source: dict[str, ParameterSource]
+     _param_default_explicit: dict[str, bool]
+@@ -678,7 +678,9 @@ class Context:
+         &quot;&quot;&quot;
+         return self._exit_stack.enter_context(context_manager)
+ 
+-    def call_on_close(self, f: t.Callable[..., t.Any]) -&gt; t.Callable[..., t.Any]:
++    def call_on_close(
++        self, f: t.Callable[..., t.Any], priority: int | float = 0
++    ) -&gt; t.Callable[..., t.Any]:
+         &quot;&quot;&quot;Register a function to be called when the context tears down.
+ 
+         This can be used to close resources opened during the script
+@@ -687,8 +689,15 @@ class Context:
+         registered with :meth:`with_resource` instead.
+ 
+         :param f: The function to execute on teardown.
++        :param priority: Callbacks with higher priority execute before
++            callbacks with lower priority. Callbacks with equal priority
++            execute in LIFO order. Defaults to 0.
++
++        .. versionchanged:: 8.5.2
++            Added the ``priority`` parameter.
+         &quot;&quot;&quot;
+-        return self._exit_stack.callback(f)
++        self._close_callbacks.append((priority, len(self._close_callbacks), f))
++        return f
+ 
+     def close(self) -&gt; None:
+         &quot;&quot;&quot;Invoke all close callbacks registered with
+@@ -709,10 +718,27 @@ class Context:
+ 
+         :return: Whatever ``exit_stack.__exit__()`` returns.
+         &quot;&quot;&quot;
++        callbacks = self._close_callbacks
++        self._close_callbacks = []
++
++        if callbacks:
++            callbacks.sort(key=lambda item: (item[0], item[1]), reverse=True)
++
++        callback_exc_info = None
++        for _, _, f in callbacks:
++            try:
++                f()
++            except BaseException:
++                if callback_exc_info is None:
++                    callback_exc_info = sys.exc_info()
++
+         exit_result = self._exit_stack.__exit__(exc_type, exc_value, tb)
+         # In case the context is reused, create a new exit stack.
+         self._exit_stack = ExitStack()
+ 
++        if callback_exc_info is not None:
++            raise callback_exc_info[1].with_traceback(callback_exc_info[2])
++
+         return exit_result
+ 
+     @property
+</pre></details></div>
+<div class=card><h3>click-duration-param-type</h3><p>Introduce click.Duration (and click.DURATION) to convert human-readable time span strings such as &#x27;10s&#x27;, &#x27;5m&#x27;, &#x27;2h&#x27;, and &#x27;1d&#x27; into datetime.timedelta objects. This allows CLI commands accepting time intervals to parse inputs cleanly without manual regex or integer multiplication.</p><div class=mini><div><b>8</b>fail-to-pass</div><div><b>11/12</b>mutants killed</div><div><b>2</b>impl. rounds</div><div><b>0</b>critique loops</div></div><details><summary>instruction.md (what the solver sees)</summary><pre># Add Duration parameter type for parsing time spans into timedelta
+
+## Context
+CLI developers often need parameters that accept human-readable duration strings (such as `10s`, `5m`, `2h`, `1d`) and convert them into `datetime.timedelta` objects for easier time interval handling without manually writing regex parsing routines.
+
+## Requirements
+R1. `click.Duration` must subclass `click.ParamType[datetime.timedelta]` with the class attribute `name = &quot;duration&quot;`.
+R2. `Duration.convert(value, param, ctx)` must return `value` unchanged if `value` is already an instance of `datetime.timedelta`.
+R3. `Duration.convert(value, param, ctx)` must parse string representations of duration consisting of one or more integer-unit pairs where supported units are `d` (days), `h` (hours), `m` (minutes), and `s` (seconds) (for example, `&#x27;10s&#x27;`, `&#x27;5m&#x27;`, `&#x27;2h&#x27;`, `&#x27;1d&#x27;`, `&#x27;1d2h30m5s&#x27;`), and return the corresponding `datetime.timedelta` object.
+R4. `Duration.convert(value, param, ctx)` must allow multiple occurrences or non-standard orderings of units in valid duration strings (for example `&#x27;10s5m&#x27;` or `&#x27;1s2s&#x27;`) and sum their total duration into the returned `datetime.timedelta`.
+R5. If `value` is a string that is empty, contains whitespace, contains invalid/unrecognized units, missing numeric amounts, or invalid trailing characters (such as `&#x27;10x&#x27;`), `Duration.convert` must call `self.fail(f&quot;&#x27;{value}&#x27; is not a valid duration.&quot;, param, ctx)` raising a `click.BadParameter` exception.
+R6. `click.DURATION` must be exposed as a pre-instantiated singleton instance of `click.Duration`.
+R7. `click.convert_type(datetime.timedelta)` must return `click.DURATION`.
+
+## Public API
+- `click.Duration` (subclass of `click.ParamType[datetime.timedelta]`, importable from `click` and `click.types`)
+- `click.DURATION` (instance of `click.Duration`, importable from `click` and `click.types`)
+
+## Examples
+```python
+import datetime
+import click
+
+# Direct conversion
+duration_type = click.Duration()
+delta = duration_type.convert(&quot;1d2h30m5s&quot;, None, None)
+assert delta == datetime.timedelta(days=1, hours=2, minutes=30, seconds=5)
+
+# CLI Command usage
+@click.command()
+@click.option(&quot;--timeout&quot;, type=click.DURATION, default=&quot;30s&quot;)
+def worker(timeout: datetime.timedelta):
+    click.echo(f&quot;Timeout in seconds: {timeout.total_seconds()}&quot;)
+```
+
+## Out of scope
+- Support for fractional duration units (e.g., `&#x27;1.5h&#x27;`).
+- Support for negative durations or negative sign prefixes (e.g., `&#x27;-10s&#x27;`).
+- Support for units larger than days, such as weeks (`w`), months (`M`), or years (`y`).
+
+## Constraints
+- Existing behaviour and existing tests must keep working.
+- No new dependencies.
+</pre></details><details><summary>hidden tests</summary><pre>import datetime
+import pytest
+import click
+
+
+# covers: R1, R6
+def test_duration_type_attributes_and_singleton():
+    Duration = click.Duration
+    DURATION = click.DURATION
+
+    assert issubclass(Duration, click.ParamType)
+    assert Duration.name == &quot;duration&quot;
+    assert isinstance(DURATION, Duration)
+    assert click.types.DURATION is DURATION
+    assert click.types.Duration is Duration
+
+
+# covers: R2
+def test_duration_convert_timedelta_instance():
+    duration_type = click.Duration()
+    td = datetime.timedelta(days=1, hours=2, minutes=3, seconds=4)
+    result = duration_type.convert(td, None, None)
+    assert result is td
+
+
+# covers: R3
+def test_duration_convert_standard_strings():
+    duration_type = click.Duration()
+    
+    assert duration_type.convert(&quot;10s&quot;, None, None) == datetime.timedelta(seconds=10)
+    assert duration_type.convert(&quot;5m&quot;, None, None) == datetime.timedelta(minutes=5)
+    assert duration_type.convert(&quot;2h&quot;, None, None) == datetime.timedelta(hours=2)
+    assert duration_type.convert(&quot;1d&quot;, None, None) == datetime.timedelta(days=1)
+    assert duration_type.convert(&quot;1d2h30m5s&quot;, None, None) == datetime.timedelta(
+        days=1, hours=2, minutes=30, seconds=5
+    )
+
+
+# covers: R4
+def test_duration_convert_out_of_order_and_duplicates():
+    duration_type = click.Duration()
+    
+    assert duration_type.convert(&quot;10s5m&quot;, None, None) == datetime.timedelta(minutes=5, seconds=10)
+    assert duration_type.convert(&quot;1s2s&quot;, None, None) == datetime.timedelta(seconds=3)
+    assert duration_type.convert(&quot;1d1d1h&quot;, None, None) == datetime.timedelta(days=2, hours=1)
+
+
+# covers: R5
+def test_duration_convert_invalid_strings():
+    duration_type = click.Duration()
+    invalid_inputs = [&quot;&quot;, &quot;   &quot;, &quot;10x&quot;, &quot;5m 2s&quot;, &quot;m&quot;, &quot;10&quot;, &quot;1.5h&quot;, &quot;-10s&quot;, &quot;1w&quot;]
+
+    for invalid in invalid_inputs:
+        with pytest.raises(click.BadParameter) as exc_info:
+            duration_type.convert(invalid, None, None)
+        assert f&quot;&#x27;{invalid}&#x27; is not a valid duration.&quot; in str(exc_info.value)
+
+
+# covers: R7
+def test_convert_type_timedelta():
+    param_type = click.convert_type(datetime.timedelta)
+    assert param_type is click.DURATION
+
+
+# covers: R3, R6
+def test_duration_cli_command(runner):
+    @click.command()
+    @click.option(&quot;--timeout&quot;, type=click.DURATION, default=&quot;30s&quot;)
+    def cli(timeout):
+        assert isinstance(timeout, datetime.timedelta)
+        click.echo(f&quot;Timeout: {int(timeout.total_seconds())}s&quot;)
+
+    result = runner.invoke(cli, [&quot;--timeout&quot;, &quot;1h30m&quot;])
+    assert result.exit_code == 0
+    assert &quot;Timeout: 5400s&quot; in result.output
+
+    result_default = runner.invoke(cli, [])
+    assert result_default.exit_code == 0
+    assert &quot;Timeout: 30s&quot; in result_default.output
+
+
+# covers: R5, R6
+def test_duration_cli_invalid_input(runner):
+    @click.command()
+    @click.option(&quot;--timeout&quot;, type=click.DURATION)
+    def cli(timeout):
+        pass
+
+    result = runner.invoke(cli, [&quot;--timeout&quot;, &quot;invalid&quot;])
+    assert result.exit_code != 0
+    assert &quot;&#x27;invalid&#x27; is not a valid duration.&quot; in result.output
+</pre></details><details><summary>reference patch</summary><pre>diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..d06cd2b 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -56,6 +56,8 @@ from .termui import unstyle as unstyle
+ from .types import BOOL as BOOL
+ from .types import Choice as Choice
+ from .types import DateTime as DateTime
++from .types import DURATION as DURATION
++from .types import Duration as Duration
+ from .types import File as File
+ from .types import FLOAT as FLOAT
+ from .types import FloatRange as FloatRange
+@@ -67,6 +69,7 @@ from .types import STRING as STRING
+ from .types import Tuple as Tuple
+ from .types import UNPROCESSED as UNPROCESSED
+ from .types import UUID as UUID
++from .types import convert_type as convert_type
+ from .utils import echo as echo
+ from .utils import format_filename as format_filename
+ from .utils import get_app_dir as get_app_dir
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..9c63e75 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -4,11 +4,13 @@ import abc
+ import collections.abc as cabc
+ import enum
+ import os
++import re
+ import stat
+ import sys
+ import typing as t
+ import uuid
+ from datetime import datetime
++from datetime import timedelta
+ from gettext import gettext as _
+ from gettext import ngettext
+ 
+@@ -590,6 +592,49 @@ class DateTime(ParamType[datetime]):
+         return &quot;DateTime&quot;
+ 
+ 
++class Duration(ParamType[timedelta]):
++    &quot;&quot;&quot;The Duration type converts duration strings into ``timedelta`` objects.
++
++    Supported units are ``d`` (days), ``h`` (hours), ``m`` (minutes), and
++    ``s`` (seconds).
++    &quot;&quot;&quot;
++
++    name = &quot;duration&quot;
++
++    def convert(
++        self, value: t.Any, param: Parameter | None, ctx: Context | None
++    ) -&gt; timedelta:
++        if isinstance(value, timedelta):
++            return value
++
++        if isinstance(value, str) and re.fullmatch(r&quot;^([0-9]+[dhms])+$&quot;, value):
++            days = hours = minutes = seconds = 0
++
++            for amount_str, unit in re.findall(r&quot;([0-9]+)([dhms])&quot;, value):
++                amount = int(amount_str)
++
++                if unit == &quot;d&quot;:
++                    days += amount
++                elif unit == &quot;h&quot;:
++                    hours += amount
++                elif unit == &quot;m&quot;:
++                    minutes += amount
++                elif unit == &quot;s&quot;:
++                    seconds += amount
++
++            try:
++                return timedelta(
++                    days=days, hours=hours, minutes=minutes, seconds=seconds
++                )
++            except (ValueError, OverflowError):
++                pass
++
++        self.fail(f&quot;&#x27;{value}&#x27; is not a valid duration.&quot;, param, ctx)
++
++    def __repr__(self) -&gt; str:
++        return &quot;Duration&quot;
++
++
+ class _NumberParamTypeBase(
+     ParamType[_ValueT_co], t.Generic[_ValueT_contra, _ValueT_co]
+ ):
+@@ -1381,6 +1426,9 @@ def convert_type(
+     if guessed is bool:
+         return BOOL
+ 
++    if guessed is timedelta:
++        return DURATION
++
+     if is_guessed:
+         return STRING
+ 
+@@ -1429,6 +1477,9 @@ BOOL: t.Final[BoolParamType] = BoolParamType()
+ #: A UUID parameter.
+ UUID: t.Final[UUIDParameterType] = UUIDParameterType()
+ 
++#: A Duration parameter.
++DURATION: t.Final[Duration] = Duration()
++
+ 
+ class OptionHelpExtra(t.TypedDict, total=False):
+     envvars: tuple[str, ...]
+</pre></details></div>
+<div class=card><h3>click-echo-table-formatting</h3><p>Add a click.echo_table(headers, rows) utility function to format and print tabular data with automatically calculated column widths to terminal or file streams.</p><div class=mini><div><b>8</b>fail-to-pass</div><div><b>12/12</b>mutants killed</div><div><b>1</b>impl. rounds</div><div><b>0</b>critique loops</div></div><details><summary>instruction.md (what the solver sees)</summary><pre># Add echo_table utility function for aligned tabular output
+
+## Context
+CLI applications built with Click often need to display structured data such as lists of records, status summaries, or configuration values in a clean, readable table. Currently, developers must manually calculate column widths, pad cells, and handle ANSI color codes when printing tables. Adding `click.echo_table` provides a built-in utility for aligned tabular output that integrates with Click&#x27;s stream and color handling.
+
+## Requirements
+R1. Calling `click.echo_table(headers, rows, file=None, color=None, padding=2)` converts each cell in `headers` and `rows` to a string using `str(cell)`, calculates each column&#x27;s width as the maximum display width across the header and all rows, and prints the header row followed by each data row using `click.echo(..., file=file, color=color)`.
+R2. Column display width is calculated after stripping ANSI escape sequences from each cell so that styled text aligns visually with unstyled text.
+R3. Each row is formatted by left-aligning every cell to its column width, joining adjacent columns with `&quot; &quot; * padding`, and omitting trailing spaces after the final column.
+R4. When `rows` is empty and `headers` is non-empty, `click.echo_table` prints only the formatted `headers` row.
+R5. When `headers` is empty and `rows` is empty, `click.echo_table` prints nothing.
+R6. If `padding` is less than `0`, `click.echo_table` raises `ValueError` with the message `&quot;padding must be non-negative&quot;`.
+R7. If any row in `rows` has a length different from `len(headers)`, `click.echo_table` raises `ValueError` with the message `&quot;row length must match headers length&quot;`.
+
+## Public API
+- `click.echo_table(headers: Sequence[Any], rows: Iterable[Sequence[Any]], file: IO[Any] | None = None, color: bool | None = None, padding: int = 2) -&gt; None`, exported from `click` (`click/__init__.py`).
+
+## Examples
+```python
+import click
+
+click.echo_table([&quot;Name&quot;, &quot;Age&quot;], [[&quot;Alice&quot;, &quot;30&quot;], [&quot;Bob&quot;, &quot;25&quot;]])
+```
+Output:
+```text
+Name   Age
+Alice  30
+Bob    25
+```
+
+```python
+import io
+import click
+
+buf = io.StringIO()
+click.echo_table(
+    [&quot;Item&quot;, &quot;Status&quot;],
+    [[click.style(&quot;db&quot;, fg=&quot;green&quot;), &quot;ok&quot;], [&quot;cache&quot;, &quot;down&quot;]],
+    file=buf,
+    color=False,
+    padding=4,
+)
+```
+`buf.getvalue()` is:
+```text
+Item     Status
+db       ok
+cache    down
+```
+
+## Out of scope
+- Border characters, header separator lines, right/center alignment, or column-specific alignment options.
+- Modifying `click.echo`, `click.secho`, or `click.HelpFormatter`.
+
+## Constraints
+- Existing behaviour and existing tests must keep working.
+- No new dependencies.
+</pre></details><details><summary>hidden tests</summary><pre>import io
+
+import pytest
+
+import click
+
+
+# covers: R1, R3
+def test_echo_table_basic(runner):
+    buf = io.StringIO()
+    click.echo_table(
+        [&quot;Name&quot;, &quot;Age&quot;],
+        [[&quot;Alice&quot;, 30], [&quot;Bob&quot;, 25]],
+        file=buf,
+    )
+    assert buf.getvalue() == &quot;Name   Age\nAlice  30\nBob    25\n&quot;
+
+    @click.command()
+    def cli():
+        click.echo_table([&quot;Key&quot;, &quot;Val&quot;], [[&quot;a&quot;, 1], [&quot;longer&quot;, None]])
+
+    result = runner.invoke(cli)
+    assert result.exit_code == 0
+    assert result.output == &quot;Key     Val\na       1\nlonger  None\n&quot;
+
+
+# covers: R1, R3
+def test_echo_table_padding_and_no_trailing_spaces():
+    buf = io.StringIO()
+    click.echo_table(
+        [&quot;Item&quot;, &quot;Status&quot;],
+        [[&quot;db&quot;, &quot;ok&quot;], [&quot;cache&quot;, &quot;down&quot;]],
+        file=buf,
+        padding=4,
+    )
+    lines = buf.getvalue().splitlines()
+    assert lines == [
+        &quot;Item     Status&quot;,
+        &quot;db       ok&quot;,
+        &quot;cache    down&quot;,
+    ]
+    for line in lines:
+        assert line == line.rstrip(&quot; &quot;)
+
+    buf_zero = io.StringIO()
+    click.echo_table([&quot;A&quot;, &quot;B&quot;], [[&quot;1&quot;, &quot;2&quot;]], file=buf_zero, padding=0)
+    assert buf_zero.getvalue() == &quot;AB\n12\n&quot;
+
+
+# covers: R2, R3
+def test_echo_table_ansi_alignment():
+    styled_db = click.style(&quot;db&quot;, fg=&quot;green&quot;)
+    styled_header = click.style(&quot;Item&quot;, bold=True)
+
+    buf_color = io.StringIO()
+    click.echo_table(
+        [styled_header, &quot;Status&quot;],
+        [[styled_db, &quot;ok&quot;], [&quot;cache&quot;, &quot;down&quot;]],
+        file=buf_color,
+        color=True,
+        padding=4,
+    )
+    assert buf_color.getvalue() == (
+        f&quot;{styled_header}     Status\n&quot;
+        f&quot;{styled_db}       ok\n&quot;
+        &quot;cache    down\n&quot;
+    )
+
+    buf_no_color = io.StringIO()
+    click.echo_table(
+        [styled_header, &quot;Status&quot;],
+        [[styled_db, &quot;ok&quot;], [&quot;cache&quot;, &quot;down&quot;]],
+        file=buf_no_color,
+        color=False,
+        padding=4,
+    )
+    assert buf_no_color.getvalue() == (
+        &quot;Item     Status\n&quot;
+        &quot;db       ok\n&quot;
+        &quot;cache    down\n&quot;
+    )
+
+
+# covers: R1
+def test_echo_table_rows_iterable():
+    buf = io.StringIO()
+    rows = (pair for pair in [(&quot;x&quot;, 10), (&quot;yy&quot;, 2)])
+    click.echo_table([&quot;K&quot;, &quot;V&quot;], rows, file=buf)
+    assert buf.getvalue() == &quot;K   V\nx   10\nyy  2\n&quot;
+
+
+# covers: R3, R4
+def test_echo_table_empty_rows():
+    buf = io.StringIO()
+    click.echo_table([&quot;ColA&quot;, &quot;ColB&quot;], [], file=buf)
+    assert buf.getvalue() == &quot;ColA  ColB\n&quot;
+
+
+# covers: R5
+def test_echo_table_empty_headers_and_rows():
+    buf = io.StringIO()
+    click.echo_table([], [], file=buf)
+    assert buf.getvalue() == &quot;&quot;
+
+
+# covers: R6
+def test_echo_table_negative_padding():
+    buf = io.StringIO()
+    with pytest.raises(ValueError) as exc_info:
+        click.echo_table([&quot;A&quot;], [[&quot;1&quot;]], file=buf, padding=-1)
+    assert &quot;padding must be non-negative&quot; in str(exc_info.value)
+
+
+# covers: R7
+def test_echo_table_row_length_mismatch():
+    buf = io.StringIO()
+    with pytest.raises(ValueError) as exc_short:
+        click.echo_table([&quot;A&quot;, &quot;B&quot;], [[&quot;1&quot;]], file=buf)
+    assert &quot;row length must match headers length&quot; in str(exc_short.value)
+
+    with pytest.raises(ValueError) as exc_long:
+        click.echo_table([&quot;A&quot;, &quot;B&quot;], [[&quot;1&quot;, &quot;2&quot;, &quot;3&quot;]], file=buf)
+    assert &quot;row length must match headers length&quot; in str(exc_long.value)
+</pre></details><details><summary>reference patch</summary><pre>diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..cf6a14c 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -68,6 +68,7 @@ from .types import Tuple as Tuple
+ from .types import UNPROCESSED as UNPROCESSED
+ from .types import UUID as UUID
+ from .utils import echo as echo
++from .utils import echo_table as echo_table
+ from .utils import format_filename as format_filename
+ from .utils import get_app_dir as get_app_dir
+ from .utils import open_file as open_file
+diff --git a/src/click/utils.py b/src/click/utils.py
+index 617ff5e..7e37133 100644
+--- a/src/click/utils.py
++++ b/src/click/utils.py
+@@ -334,6 +334,67 @@ def echo(
+     file.flush()
+ 
+ 
++def echo_table(
++    headers: cabc.Sequence[t.Any],
++    rows: cabc.Iterable[cabc.Sequence[t.Any]],
++    file: t.IO[t.Any] | None = None,
++    color: bool | None = None,
++    padding: int = 2,
++) -&gt; None:
++    &quot;&quot;&quot;Print a table of headers and rows with aligned columns using
++    :func:`echo`.
++
++    Each cell is converted to a string with ``str()``. Column widths are
++    computed from the display width after stripping ANSI escape
++    sequences so styled text aligns with unstyled text.
++
++    :param headers: Sequence of column header values.
++    :param rows: Iterable of row sequences, each matching ``len(headers)``.
++    :param file: The file to write to. Defaults to ``stdout``.
++    :param color: Force showing or hiding colors and other styles.
++    :param padding: Number of spaces between adjacent columns. Must be
++        non-negative.
++
++    .. versionadded:: 8.5.1
++    &quot;&quot;&quot;
++    if padding &lt; 0:
++        raise ValueError(&quot;padding must be non-negative&quot;)
++
++    header_cells = [str(cell) for cell in headers]
++    num_cols = len(header_cells)
++    row_cells: list[list[str]] = []
++
++    for row in rows:
++        if len(row) != num_cols:
++            raise ValueError(&quot;row length must match headers length&quot;)
++        row_cells.append([str(cell) for cell in row])
++
++    if not header_cells and not row_cells:
++        return
++
++    widths = [len(strip_ansi(cell)) for cell in header_cells]
++    for row in row_cells:
++        for i, cell in enumerate(row):
++            widths[i] = max(widths[i], len(strip_ansi(cell)))
++
++    sep = &quot; &quot; * padding
++    last_col = num_cols - 1
++
++    def _format_row(cells: list[str]) -&gt; str:
++        parts: list[str] = []
++        for i, cell in enumerate(cells):
++            if i &lt; last_col:
++                pad = widths[i] - len(strip_ansi(cell))
++                parts.append(f&quot;{cell}{&#x27; &#x27; * pad}&quot;)
++            else:
++                parts.append(cell)
++        return sep.join(parts)
++
++    echo(_format_row(header_cells), file=file, color=color)
++    for row in row_cells:
++        echo(_format_row(row), file=file, color=color)
++
++
+ def _get_binary_stream(name: t.Literal[&quot;stdin&quot;, &quot;stdout&quot;, &quot;stderr&quot;]) -&gt; t.BinaryIO:
+     &quot;&quot;&quot;Returns a system stream for byte processing.
+ 
+</pre></details></div>
+<div class=card><h3>click-help-option-groups</h3><p>Allow options to specify a help_group string attribute so options in --help output are organized under custom titled sections instead of all appearing in a single &#x27;Options&#x27; block.</p><div class=mini><div><b>4</b>fail-to-pass</div><div><b>12/12</b>mutants killed</div><div><b>2</b>impl. rounds</div><div><b>0</b>critique loops</div></div><details><summary>instruction.md (what the solver sees)</summary><pre># Support section headings for option groups in help text
+
+## Context
+Developers building complex command-line interfaces with Click need a way to organize large numbers of options into logically grouped sections under custom titles in the `--help` output instead of cluttering a single &#x27;Options&#x27; block.
+
+## Requirements
+R1. The `click.Option` class accepts an optional `help_group` string keyword argument, which defaults to `None`.
+R2. When generating help text for a command, options that specify a `help_group` string render under a section heading corresponding to that string followed by a colon (for example, `Database Options:`).
+R3. Options that do not specify a `help_group` (i.e., `help_group=None`) continue to render under the standard `Options:` section heading.
+R4. Help sections containing option groups preserve the relative order in which options belonging to those groups are first declared on the command.
+R5. Multiple distinct option groups render as separate sections in the help output, appearing in the order in which options belonging to those groups are first encountered in the command&#x27;s parameter list, followed by the standard `Options:` section if ungrouped options are present.
+
+## Public API
+- `click.Option(..., help_group: str | None = None)` importable from `click` and `click.core`.
+
+## Examples
+```python
+import click
+
+@click.command()
+@click.option(&quot;--db-url&quot;, help_group=&quot;Database Options&quot;, help=&quot;Database connection URL.&quot;)
+@click.option(&quot;--db-timeout&quot;, help_group=&quot;Database Options&quot;, help=&quot;Connection timeout.&quot;)
+@click.option(&quot;--verbose&quot;, help=&quot;Enable verbose output.&quot;)
+def cli(db_url, db_timeout, verbose):
+    pass
+```
+Help output:
+```
+Usage: cli [OPTIONS]
+
+Database Options:
+  --db-url TEXT      Database connection URL.
+  --db-timeout INTEGER Connection timeout.
+
+Options:
+  --verbose          Enable verbose output.
+  --help             Show this message and exit.
+```
+
+## Out of scope
+- Section headings for positional arguments or commands.
+- Hierarchical or nested option groups.
+
+## Constraints
+- Existing behaviour and existing tests must keep working.
+- No new dependencies.
+</pre></details><details><summary>hidden tests</summary><pre>import pytest
+import click
+
+
+# covers: R1
+def test_option_help_group_init():
+    opt_cls = getattr(click, &quot;Option&quot;)
+    opt = opt_cls([&quot;--foo&quot;], help_group=&quot;Custom Group&quot;)
+    assert opt.help_group == &quot;Custom Group&quot;
+
+    opt_default = opt_cls([&quot;--bar&quot;])
+    assert opt_default.help_group is None
+
+
+# covers: R2, R3
+def test_help_group_rendering(runner):
+    @click.command()
+    @click.option(&quot;--db-url&quot;, help_group=&quot;Database Options&quot;, help=&quot;Database URL.&quot;)
+    @click.option(&quot;--verbose&quot;, help=&quot;Verbose mode.&quot;)
+    def cli(db_url, verbose):
+        pass
+
+    result = runner.invoke(cli, [&quot;--help&quot;])
+    assert result.exit_code == 0
+    assert &quot;Database Options:&quot; in result.output
+    assert &quot;Options:&quot; in result.output
+    assert &quot;--db-url&quot; in result.output
+    assert &quot;--verbose&quot; in result.output
+
+
+# covers: R4
+def test_help_group_preserves_order(runner):
+    @click.command()
+    @click.option(&quot;--beta&quot;, help_group=&quot;Group B&quot;, help=&quot;Beta option.&quot;)
+    @click.option(&quot;--alpha&quot;, help_group=&quot;Group A&quot;, help=&quot;Alpha option.&quot;)
+    @click.option(&quot;--gamma&quot;, help_group=&quot;Group B&quot;, help=&quot;Gamma option.&quot;)
+    def cli(beta, alpha, gamma):
+        pass
+
+    result = runner.invoke(cli, [&quot;--help&quot;])
+    assert result.exit_code == 0
+    
+    group_a_idx = result.output.index(&quot;Group A:&quot;)
+    group_b_idx = result.output.index(&quot;Group B:&quot;)
+    
+    # Group B appears first because --beta is declared first
+    assert group_b_idx &lt; group_a_idx
+
+    # Within Group B, --beta appears before --gamma
+    beta_idx = result.output.index(&quot;--beta&quot;)
+    gamma_idx = result.output.index(&quot;--gamma&quot;)
+    assert beta_idx &lt; gamma_idx
+
+
+# covers: R5
+def test_multiple_groups_and_standard_options(runner):
+    @click.command()
+    @click.option(&quot;--standard&quot;, help=&quot;Standard option.&quot;)
+    @click.option(&quot;--custom&quot;, help_group=&quot;Custom Group&quot;, help=&quot;Custom option.&quot;)
+    def cli(standard, custom):
+        pass
+
+    result = runner.invoke(cli, [&quot;--help&quot;])
+    assert result.exit_code == 0
+    
+    custom_idx = result.output.index(&quot;Custom Group:&quot;)
+    options_idx = result.output.index(&quot;Options:&quot;)
+    
+    # Custom group appears first since --custom is encountered before --standard
+    assert custom_idx &lt; options_idx
+</pre></details><details><summary>reference patch</summary><pre>diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..ffe1875 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1295,15 +1295,26 @@ class Command:
+ 
+     def format_options(self, ctx: Context, formatter: HelpFormatter) -&gt; None:
+         &quot;&quot;&quot;Writes all the options into the formatter if they exist.&quot;&quot;&quot;
+-        opts = []
++        groups: dict[str | None, list[tuple[str, str]]] = {}
++        group_order: list[str] = []
++
+         for param in self.get_params(ctx):
+             rv = param.get_help_record(ctx)
+             if rv is not None and not isinstance(param, Argument):
+-                opts.append(rv)
+-
+-        if opts:
++                group = getattr(param, &quot;help_group&quot;, None)
++                if group not in groups:
++                    groups[group] = []
++                    if group is not None:
++                        group_order.append(group)
++                groups[group].append(rv)
++
++        for group in group_order:
++            with formatter.section(group):
++                formatter.write_dl(groups[group])
++
++        if None in groups:
+             with formatter.section(_(&quot;Options&quot;)):
+-                formatter.write_dl(opts)
++                formatter.write_dl(groups[None])
+ 
+     def format_arguments(self, ctx: Context, formatter: HelpFormatter) -&gt; None:
+         &quot;&quot;&quot;Writes all arguments into the formatter, if at least one is documented.
+@@ -2999,6 +3010,7 @@ class Option(Parameter):
+         show_choices: bool = True,
+         show_envvar: bool = False,
+         deprecated: bool | str = False,
++        help_group: str | None = None,
+         **attrs: t.Any,
+     ) -&gt; None:
+         super().__init__(
+@@ -3053,6 +3065,7 @@ class Option(Parameter):
+         self.show_default = show_default
+         self.show_choices = show_choices
+         self.show_envvar = show_envvar
++        self.help_group = help_group
+ 
+         # Phase 5: validate. Raises on illegal kwarg combinations.
+         self._validate(prompt, deprecated)
+</pre></details></div>
+<div class=card><h3>click-shell-completion-grouping</h3><p>Add a category parameter to CompletionItem allowing completions to be tagged with a group category name. Shell completion renderers (such as Zsh and Fish) use categories to display completions under separate section headers.</p><div class=mini><div><b>6</b>fail-to-pass</div><div><b>10/12</b>mutants killed</div><div><b>1</b>impl. rounds</div><div><b>0</b>critique loops</div></div><details><summary>instruction.md (what the solver sees)</summary><pre># Support category grouping metadata on CompletionItem
+
+## Context
+CLI applications with many commands, options, or completion values often benefit from grouping suggestions under named categories (such as &quot;Commands&quot;, &quot;Options&quot;, or &quot;Files&quot;). Adding a `category` attribute to `CompletionItem` lets custom and built-in shell completers attach group metadata to completion items so that shell completion renderers like Zsh and Fish can display category information alongside completions.
+
+## Requirements
+R1. `CompletionItem.__init__` accepts an optional `category: str | None = None` parameter and stores it on `self.category` (included in `__slots__`).
+R2. Calling `CompletionItem(&quot;git&quot;, category=&quot;Commands&quot;)` initializes an instance with `item.category == &quot;Commands&quot;`, and omitting `category` initializes `item.category` to `None`.
+R3. `ZshComplete.format_completion(item)` includes the category in the description line when `item.category` is a non-empty string: if `item.help` is also present, the description is `f&quot;[{item.category}] {item.help}&quot;`; if `item.help` is `None` or empty, the description is `f&quot;[{item.category}]&quot;`.
+R4. In `ZshComplete.format_completion(item)`, when `item.category` is a non-empty string, colons in `item.value` are escaped as `r&quot;\:&quot;` because the description is not `&quot;_&quot;`, and the returned string has the form `f&quot;{item.type}\n{value}\n{descr}&quot;`.
+R5. When `item.category` is `None` or empty, `ZshComplete.format_completion(item)` produces the exact same output as before (`help_ = item.help or &quot;_&quot;`, escaping colons in `item.value` only when `help_ != &quot;_&quot;`).
+R6. `FishComplete.format_completion(item)` includes a category tag in the description after `\t` when `item.category` is a non-empty string: if `item.help` is also present, the description is `f&quot;[{item.category}] {item.help}&quot;` (with `\n` escaped as `\\n` and `\t` replaced by a space); if `item.help` is `None` or empty, the description is `f&quot;[{item.category}]&quot;`.
+R7. When `item.category` is `None` or empty, `FishComplete.format_completion(item)` produces the exact same output as before.
+
+## Public API
+- `click.shell_completion.CompletionItem(value, type=&quot;plain&quot;, help=None, category=None, **kwargs)`
+  - `item.category`: `str | None` attribute on `CompletionItem` instances.
+
+## Examples
+```python
+from click.shell_completion import CompletionItem, FishComplete, ZshComplete
+
+item = CompletionItem(&quot;git&quot;, help=&quot;Run git&quot;, category=&quot;Commands&quot;)
+assert item.category == &quot;Commands&quot;
+
+zsh = ZshComplete(cli, {}, &quot;mycli&quot;, &quot;_MYCLI_COMPLETE&quot;)
+assert zsh.format_completion(item) == &quot;plain\ngit\n[Commands] Run git&quot;
+
+fish = FishComplete(cli, {}, &quot;mycli&quot;, &quot;_MYCLI_COMPLETE&quot;)
+assert fish.format_completion(item) == &quot;plain,git\t[Commands] Run git&quot;
+
+item_no_help = CompletionItem(&quot;status&quot;, category=&quot;Commands&quot;)
+assert zsh.format_completion(item_no_help) == &quot;plain\nstatus\n[Commands]&quot;
+assert fish.format_completion(item_no_help) == &quot;plain,status\t[Commands]&quot;
+```
+
+## Out of scope
+- Changing `BashComplete` or `PowerShellComplete` formatting.
+- Modifying the shell completion script templates (`_SOURCE_ZSH`, `_SOURCE_FISH`, `_SOURCE_BASH`, `_SOURCE_POWERSHELL`).
+- Automatically assigning categories to built-in `Command`, `Group`, or `Parameter` completions.
+
+## Constraints
+- Existing behaviour and existing tests must keep working.
+- No new dependencies.
+</pre></details><details><summary>hidden tests</summary><pre>import click
+from click.shell_completion import CompletionItem, FishComplete, ZshComplete
+
+
+# covers: R1, R2
+def test_completion_item_category_init_and_slots():
+    item = CompletionItem(&quot;git&quot;, category=&quot;Commands&quot;)
+    assert item.category == &quot;Commands&quot;
+
+    default_item = CompletionItem(&quot;git&quot;)
+    assert default_item.category is None
+
+    assert &quot;category&quot; in CompletionItem.__slots__
+
+
+# covers: R3, R4
+def test_zsh_format_completion_with_category_and_help():
+    cli = click.Command(&quot;mycli&quot;)
+    zsh = ZshComplete(cli, {}, &quot;mycli&quot;, &quot;_MYCLI_COMPLETE&quot;)
+
+    item = CompletionItem(&quot;git&quot;, help=&quot;Run git&quot;, category=&quot;Commands&quot;)
+    assert zsh.format_completion(item) == &quot;plain\ngit\n[Commands] Run git&quot;
+
+    dir_item = CompletionItem(&quot;src&quot;, type=&quot;dir&quot;, help=&quot;Source&quot;, category=&quot;Files&quot;)
+    assert zsh.format_completion(dir_item) == &quot;dir\nsrc\n[Files] Source&quot;
+
+
+# covers: R3, R4
+def test_zsh_format_completion_with_category_no_help():
+    cli = click.Command(&quot;mycli&quot;)
+    zsh = ZshComplete(cli, {}, &quot;mycli&quot;, &quot;_MYCLI_COMPLETE&quot;)
+
+    item_none = CompletionItem(&quot;status&quot;, category=&quot;Commands&quot;)
+    assert zsh.format_completion(item_none) == &quot;plain\nstatus\n[Commands]&quot;
+
+    item_empty = CompletionItem(&quot;status&quot;, help=&quot;&quot;, category=&quot;Commands&quot;)
+    assert zsh.format_completion(item_empty) == &quot;plain\nstatus\n[Commands]&quot;
+
+
+# covers: R4
+def test_zsh_format_completion_escapes_colons_with_category():
+    cli = click.Command(&quot;mycli&quot;)
+    zsh = ZshComplete(cli, {}, &quot;mycli&quot;, &quot;_MYCLI_COMPLETE&quot;)
+
+    item_no_help = CompletionItem(&quot;foo:bar&quot;, category=&quot;Options&quot;)
+    assert zsh.format_completion(item_no_help) == &quot;plain\nfoo\\:bar\n[Options]&quot;
+
+    item_with_help = CompletionItem(&quot;foo:bar&quot;, help=&quot;Baz&quot;, category=&quot;Options&quot;)
+    assert zsh.format_completion(item_with_help) == &quot;plain\nfoo\\:bar\n[Options] Baz&quot;
+
+
+# covers: R5
+def test_zsh_format_completion_without_category_or_empty_category():
+    cli = click.Command(&quot;mycli&quot;)
+    zsh = ZshComplete(cli, {}, &quot;mycli&quot;, &quot;_MYCLI_COMPLETE&quot;)
+
+    assert zsh.format_completion(CompletionItem(&quot;foo:bar&quot;)) == &quot;plain\nfoo:bar\n_&quot;
+    assert (
+        zsh.format_completion(CompletionItem(&quot;foo:bar&quot;, category=&quot;&quot;))
+        == &quot;plain\nfoo:bar\n_&quot;
+    )
+    assert (
+        zsh.format_completion(CompletionItem(&quot;foo:bar&quot;, help=&quot;Baz&quot;, category=None))
+        == &quot;plain\nfoo\\:bar\nBaz&quot;
+    )
+    assert (
+        zsh.format_completion(CompletionItem(&quot;foo:bar&quot;, help=&quot;Baz&quot;, category=&quot;&quot;))
+        == &quot;plain\nfoo\\:bar\nBaz&quot;
+    )
+
+
+# covers: R6
+def test_fish_format_completion_with_category_and_help():
+    cli = click.Command(&quot;mycli&quot;)
+    fish = FishComplete(cli, {}, &quot;mycli&quot;, &quot;_MYCLI_COMPLETE&quot;)
+
+    item = CompletionItem(&quot;git&quot;, help=&quot;Run git&quot;, category=&quot;Commands&quot;)
+    assert fish.format_completion(item) == &quot;plain,git\t[Commands] Run git&quot;
+
+    escaped_item = CompletionItem(
+        &quot;git&quot;, help=&quot;Line1\nLine2\tTab&quot;, category=&quot;Commands&quot;
+    )
+    assert (
+        fish.format_completion(escaped_item)
+        == &quot;plain,git\t[Commands] Line1\\nLine2 Tab&quot;
+    )
+
+
+# covers: R6
+def test_fish_format_completion_with_category_no_help():
+    cli = click.Command(&quot;mycli&quot;)
+    fish = FishComplete(cli, {}, &quot;mycli&quot;, &quot;_MYCLI_COMPLETE&quot;)
+
+    item_none = CompletionItem(&quot;status&quot;, category=&quot;Commands&quot;)
+    assert fish.format_completion(item_none) == &quot;plain,status\t[Commands]&quot;
+
+    item_empty = CompletionItem(&quot;status&quot;, help=&quot;&quot;, category=&quot;Commands&quot;)
+    assert fish.format_completion(item_empty) == &quot;plain,status\t[Commands]&quot;
+
+
+# covers: R7
+def test_fish_format_completion_without_category_or_empty_category():
+    cli = click.Command(&quot;mycli&quot;)
+    fish = FishComplete(cli, {}, &quot;mycli&quot;, &quot;_MYCLI_COMPLETE&quot;)
+
+    assert fish.format_completion(CompletionItem(&quot;status&quot;)) == &quot;plain,status&quot;
+    assert (
+        fish.format_completion(CompletionItem(&quot;status&quot;, category=&quot;&quot;))
+        == &quot;plain,status&quot;
+    )
+    assert (
+        fish.format_completion(CompletionItem(&quot;git&quot;, help=&quot;Run git&quot;, category=None))
+        == &quot;plain,git\tRun git&quot;
+    )
+    assert (
+        fish.format_completion(CompletionItem(&quot;git&quot;, help=&quot;Run git&quot;, category=&quot;&quot;))
+        == &quot;plain,git\tRun git&quot;
+    )
+</pre></details><details><summary>reference patch</summary><pre>diff --git a/src/click/shell_completion.py b/src/click/shell_completion.py
+index 9cf2314..5adf248 100644
+--- a/src/click/shell_completion.py
++++ b/src/click/shell_completion.py
+@@ -78,23 +78,26 @@ class CompletionItem(t.Generic[_ValueT_co]):
+     :param type: Tells the shell script to provide special completion
+         support for the type. Click uses ``&quot;dir&quot;`` and ``&quot;file&quot;``.
+     :param help: String shown next to the value if supported.
++    :param category: Optional category name for grouping completions.
+     :param kwargs: Arbitrary metadata. The built-in implementations
+         don&#x27;t use this, but custom type completions paired with custom
+         shell support could use it.
+     &quot;&quot;&quot;
+ 
+-    __slots__ = (&quot;value&quot;, &quot;type&quot;, &quot;help&quot;, &quot;_info&quot;)
++    __slots__ = (&quot;value&quot;, &quot;type&quot;, &quot;help&quot;, &quot;category&quot;, &quot;_info&quot;)
+ 
+     def __init__(
+         self,
+         value: _ValueT_co,
+         type: str = &quot;plain&quot;,
+         help: str | None = None,
++        category: str | None = None,
+         **kwargs: t.Any,
+     ) -&gt; None:
+         self.value: _ValueT_co = value
+         self.type: str = type
+         self.help: str | None = help
++        self.category: str | None = category
+         self._info = kwargs
+ 
+     def __getattr__(self, name: str) -&gt; t.Any:
+@@ -463,7 +466,10 @@ class ZshComplete(ShellComplete):
+         return args, incomplete
+ 
+     def format_completion(self, item: CompletionItem[str]) -&gt; str:
+-        help_ = item.help or &quot;_&quot;
++        if item.category:
++            descr = f&quot;[{item.category}] {item.help}&quot; if item.help else f&quot;[{item.category}]&quot;
++        else:
++            descr = item.help or &quot;_&quot;
+         # The zsh completion script uses `_describe` on items with help texts (which
+         # splits the item help from the item value at the first unescaped colon) and
+         # `compadd` on items without help text (which uses the item value as-is and does
+@@ -472,8 +478,8 @@ class ZshComplete(ShellComplete):
+         #
+         # (The zsh completion script is potentially widely deployed, and thus harder to
+         # fix than this method.)
+-        value = item.value.replace(&quot;:&quot;, r&quot;\:&quot;) if help_ != &quot;_&quot; else item.value
+-        return f&quot;{item.type}\n{value}\n{help_}&quot;
++        value = item.value.replace(&quot;:&quot;, r&quot;\:&quot;) if descr != &quot;_&quot; else item.value
++        return f&quot;{item.type}\n{value}\n{descr}&quot;
+ 
+ 
+ class FishComplete(ShellComplete):
+@@ -506,9 +512,14 @@ class FishComplete(ShellComplete):
+         # Command substitutions found in ARGUMENTS should return a newline-
+         # separated list of arguments, and each argument may optionally have a tab
+         # character followed by the argument description.
+-        if item.help:
+-            help_ = item.help.replace(&quot;\n&quot;, &quot;\\n&quot;).replace(&quot;\t&quot;, &quot; &quot;)
+-            return f&quot;{item.type},{item.value}\t{help_}&quot;
++        if item.category:
++            descr = f&quot;[{item.category}] {item.help}&quot; if item.help else f&quot;[{item.category}]&quot;
++        else:
++            descr = item.help or &quot;&quot;
++
++        if descr:
++            descr = descr.replace(&quot;\n&quot;, &quot;\\n&quot;).replace(&quot;\t&quot;, &quot; &quot;)
++            return f&quot;{item.type},{item.value}\t{descr}&quot;
+ 
+         return f&quot;{item.type},{item.value}&quot;
+ 
+</pre></details></div>
+</div>
+<h2>Rejected, with reasons</h2><table><tr><th>idea</th><th>stage</th><th>reason</th></tr>
+<tr><td>argument-show-envvar</td><td>G1 screen</td><td>already exists: <code>show_envvar@base</code> <code>src/click/core.py:2981: show_envvar: bool</code></td></tr>
+<tr><td>context-meta-scope</td><td>P2 near-duplicate</td><td>near-duplicate of echo-table-formatting (Add echo_table utility function for aligned tabular output): shares change_kind (new_api) and surface (python_api)</td></tr>
+<tr><td>group-sort-commands</td><td>P2 near-duplicate</td><td>near-duplicate of help-option-groups (Support section headings for option groups in help text): shares subsystem (help) and surface (help_text)</td></tr>
+<tr><td>option-required-if</td><td>P2 near-duplicate</td><td>near-duplicate of command-fallback-handler (Add fallback_command to Group for handling unknown subcommands): shares change_kind (error_behaviour) and surface (cli_parsing)</td></tr>
+<tr><td>regex-param-type</td><td>P2 near-duplicate</td><td>near-duplicate of duration-param-type (Add Duration parameter type for parsing time spans into timedelta): shares subsystem (types) and surface (cli_parsing); touched-file Jaccard 1.000 &gt; 0.5 in the same subsystem (types)</td></tr>
+<tr><td>click-argument-nargs-bounds</td><td>factory</td><td>G4/G5: no implementation passed all feature tests without regressions; still failing [&#x27;test_max_args_validation&#x27;, &#x27;test_min_and_max_args_range&#x27;, &#x27;test_min_args_validation&#x27;, &#x27;test_validation_runs_after_option_parsing&#x27;]</td></tr>
+<tr><td>click-cli-runner-prompt-input</td><td>factory</td><td>G4/G5: no implementation passed all feature tests without regressions; the feature tests pass but existing tests broke: [&#x27;tests/test_termui.py::test_prompt_and_confirm_ansi_respects_color[prompt-color]&#x27;, &#x27;tests/test_termui.py::test_prompt_and_confirm_ansi_respects_color[prompt-no-color]&#x27;, &#x27;tests/test_utils/test_echo.py::test_echo_writing_to_standard_error&#x27;]</td></tr>
+<tr><td>click-command-aliases</td><td>factory</td><td>G4/G5: no implementation passed all feature tests without regressions; still failing [&#x27;test_command_and_decorator_aliases_init&#x27;, &#x27;test_group_get_command_resolution&#x27;, &#x27;test_group_invocation_with_alias&#x27;, &#x27;test_help_output_formats_aliases&#x27;]</td></tr>
+<tr><td>click-mutually-exclusive-options</td><td>factory</td><td>G4/G5: no implementation passed all feature tests without regressions; still failing [&#x27;test_mutually_exclusive_error&#x27;, &#x27;test_mutually_exclusive_multiple_options&#x27;]</td></tr>
+<tr><td>click-open-file-atomic-backup</td><td>factory</td><td>G4/G5: no implementation passed all feature tests without regressions; still failing [&#x27;test_open_file_atomic_backup_write_failure&#x27;]</td></tr>
+<tr><td>click-prompt-mask-char</td><td>factory</td><td>G7 mutation: kill rate 0.42 &lt; 0.6</td></tr>
+<tr><td>click-prompt-select-menu</td><td>factory</td><td>G4/G5: no implementation passed all feature tests without regressions; still failing [&#x27;test_prompt_select_abort_eof&#x27;]</td></tr>
+</table>
+<h2>Model calls (all recorded for offline replay)</h2><table><tr><th>role</th><th>calls</th></tr><tr><td>implement</td><td>68</td></tr><tr><td>align</td><td>22</td></tr><tr><td>tests</td><td>21</td></tr><tr><td>spec</td><td>13</td></tr><tr><td>ideate</td><td>1</td></tr><tr><td>augment</td><td>1</td></tr></table><p class=note>Models: gemini-3.5-flash-lite (104), gemini-4-hydrogen (13), gemini-3.6-flash (9). Replay offline with <code>python -m kaarkhana replay --run-id sample</code>: no key, no network to the model, packages compared byte for byte.</p>
+<footer>Generated by <code>python -m kaarkhana report</code> from the files in <code>runs/sample/</code>.</footer></main></body></html>

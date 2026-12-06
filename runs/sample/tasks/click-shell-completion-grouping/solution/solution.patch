@@ -1,0 +1,73 @@
+diff --git a/src/click/shell_completion.py b/src/click/shell_completion.py
+index 9cf2314..5adf248 100644
+--- a/src/click/shell_completion.py
++++ b/src/click/shell_completion.py
+@@ -78,23 +78,26 @@ class CompletionItem(t.Generic[_ValueT_co]):
+     :param type: Tells the shell script to provide special completion
+         support for the type. Click uses ``"dir"`` and ``"file"``.
+     :param help: String shown next to the value if supported.
++    :param category: Optional category name for grouping completions.
+     :param kwargs: Arbitrary metadata. The built-in implementations
+         don't use this, but custom type completions paired with custom
+         shell support could use it.
+     """
+ 
+-    __slots__ = ("value", "type", "help", "_info")
++    __slots__ = ("value", "type", "help", "category", "_info")
+ 
+     def __init__(
+         self,
+         value: _ValueT_co,
+         type: str = "plain",
+         help: str | None = None,
++        category: str | None = None,
+         **kwargs: t.Any,
+     ) -> None:
+         self.value: _ValueT_co = value
+         self.type: str = type
+         self.help: str | None = help
++        self.category: str | None = category
+         self._info = kwargs
+ 
+     def __getattr__(self, name: str) -> t.Any:
+@@ -463,7 +466,10 @@ class ZshComplete(ShellComplete):
+         return args, incomplete
+ 
+     def format_completion(self, item: CompletionItem[str]) -> str:
+-        help_ = item.help or "_"
++        if item.category:
++            descr = f"[{item.category}] {item.help}" if item.help else f"[{item.category}]"
++        else:
++            descr = item.help or "_"
+         # The zsh completion script uses `_describe` on items with help texts (which
+         # splits the item help from the item value at the first unescaped colon) and
+         # `compadd` on items without help text (which uses the item value as-is and does
+@@ -472,8 +478,8 @@ class ZshComplete(ShellComplete):
+         #
+         # (The zsh completion script is potentially widely deployed, and thus harder to
+         # fix than this method.)
+-        value = item.value.replace(":", r"\:") if help_ != "_" else item.value
+-        return f"{item.type}\n{value}\n{help_}"
++        value = item.value.replace(":", r"\:") if descr != "_" else item.value
++        return f"{item.type}\n{value}\n{descr}"
+ 
+ 
+ class FishComplete(ShellComplete):
+@@ -506,9 +512,14 @@ class FishComplete(ShellComplete):
+         # Command substitutions found in ARGUMENTS should return a newline-
+         # separated list of arguments, and each argument may optionally have a tab
+         # character followed by the argument description.
+-        if item.help:
+-            help_ = item.help.replace("\n", "\\n").replace("\t", " ")
+-            return f"{item.type},{item.value}\t{help_}"
++        if item.category:
++            descr = f"[{item.category}] {item.help}" if item.help else f"[{item.category}]"
++        else:
++            descr = item.help or ""
++
++        if descr:
++            descr = descr.replace("\n", "\\n").replace("\t", " ")
++            return f"{item.type},{item.value}\t{descr}"
+ 
+         return f"{item.type},{item.value}"
+ 

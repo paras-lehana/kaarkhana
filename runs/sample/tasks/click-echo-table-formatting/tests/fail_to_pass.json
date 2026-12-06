@@ -1,0 +1,10 @@
+[
+ "tests/test_kk_echo_table_formatting.py::test_echo_table_ansi_alignment",
+ "tests/test_kk_echo_table_formatting.py::test_echo_table_basic",
+ "tests/test_kk_echo_table_formatting.py::test_echo_table_empty_headers_and_rows",
+ "tests/test_kk_echo_table_formatting.py::test_echo_table_empty_rows",
+ "tests/test_kk_echo_table_formatting.py::test_echo_table_negative_padding",
+ "tests/test_kk_echo_table_formatting.py::test_echo_table_padding_and_no_trailing_spaces",
+ "tests/test_kk_echo_table_formatting.py::test_echo_table_row_length_mismatch",
+ "tests/test_kk_echo_table_formatting.py::test_echo_table_rows_iterable"
+]

@@ -1,0 +1,109 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..d06cd2b 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -56,6 +56,8 @@ from .termui import unstyle as unstyle
+ from .types import BOOL as BOOL
+ from .types import Choice as Choice
+ from .types import DateTime as DateTime
++from .types import DURATION as DURATION
++from .types import Duration as Duration
+ from .types import File as File
+ from .types import FLOAT as FLOAT
+ from .types import FloatRange as FloatRange
+@@ -67,6 +69,7 @@ from .types import STRING as STRING
+ from .types import Tuple as Tuple
+ from .types import UNPROCESSED as UNPROCESSED
+ from .types import UUID as UUID
++from .types import convert_type as convert_type
+ from .utils import echo as echo
+ from .utils import format_filename as format_filename
+ from .utils import get_app_dir as get_app_dir
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..9c63e75 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -4,11 +4,13 @@ import abc
+ import collections.abc as cabc
+ import enum
+ import os
++import re
+ import stat
+ import sys
+ import typing as t
+ import uuid
+ from datetime import datetime
++from datetime import timedelta
+ from gettext import gettext as _
+ from gettext import ngettext
+ 
+@@ -590,6 +592,49 @@ class DateTime(ParamType[datetime]):
+         return "DateTime"
+ 
+ 
++class Duration(ParamType[timedelta]):
++    """The Duration type converts duration strings into ``timedelta`` objects.
++
++    Supported units are ``d`` (days), ``h`` (hours), ``m`` (minutes), and
++    ``s`` (seconds).
++    """
++
++    name = "duration"
++
++    def convert(
++        self, value: t.Any, param: Parameter | None, ctx: Context | None
++    ) -> timedelta:
++        if isinstance(value, timedelta):
++            return value
++
++        if isinstance(value, str) and re.fullmatch(r"^([0-9]+[dhms])+$", value):
++            days = hours = minutes = seconds = 0
++
++            for amount_str, unit in re.findall(r"([0-9]+)([dhms])", value):
++                amount = int(amount_str)
++
++                if unit == "d":
++                    days += amount
++                elif unit == "h":
++                    hours += amount
++                elif unit == "m":
++                    minutes += amount
++                elif unit == "s":
++                    seconds += amount
++
++            try:
++                return timedelta(
++                    days=days, hours=hours, minutes=minutes, seconds=seconds
++                )
++            except (ValueError, OverflowError):
++                pass
++
++        self.fail(f"'{value}' is not a valid duration.", param, ctx)
++
++    def __repr__(self) -> str:
++        return "Duration"
++
++
+ class _NumberParamTypeBase(
+     ParamType[_ValueT_co], t.Generic[_ValueT_contra, _ValueT_co]
+ ):
+@@ -1381,6 +1426,9 @@ def convert_type(
+     if guessed is bool:
+         return BOOL
+ 
++    if guessed is timedelta:
++        return DURATION
++
+     if is_guessed:
+         return STRING
+ 
+@@ -1429,6 +1477,9 @@ BOOL: t.Final[BoolParamType] = BoolParamType()
+ #: A UUID parameter.
+ UUID: t.Final[UUIDParameterType] = UUIDParameterType()
+ 
++#: A Duration parameter.
++DURATION: t.Final[Duration] = Duration()
++
+ 
+ class OptionHelpExtra(t.TypedDict, total=False):
+     envvars: tuple[str, ...]

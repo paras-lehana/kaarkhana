@@ -1,0 +1,303 @@
+{
+ "task": "click-open-file-atomic-backup",
+ "status": "rejected",
+ "candidate": {
+  "id": "open-file-atomic-backup",
+  "title": "Support backup_extension parameter in open_file for atomic writes",
+  "summary": "Add backup_extension parameter to click.open_file() when writing in atomic mode (atomic=True). Before replacing the destination file, a backup copy of the original file is preserved with the specified file extension.",
+  "subsystem": "utils",
+  "change_kind": "new_attribute",
+  "surface": "environment",
+  "public_api": [
+   "click.open_file(backup_extension=...)"
+  ],
+  "files_likely": [
+   "src/click/utils.py"
+  ],
+  "acceptance": [
+   "open_file('config.json', mode='w', atomic=True, backup_extension='.bak') creates 'config.json.bak' with original contents upon close.",
+   "If original file does not exist, no backup file is created.",
+   "If write operation fails before close, original file and backup state remain unchanged."
+  ],
+  "novelty_terms": [
+   "backup_extension"
+  ],
+  "difficulty": "M"
+ },
+ "gates": {
+  "G1_novelty": {
+   "name": "G1_novelty",
+   "passed": true,
+   "details": {
+    "terms": [
+     "backup_extension"
+    ],
+    "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+    "hits": {},
+    "nondeterministic": []
+   },
+   "seconds": 0.02
+  },
+  "G2_statement": {
+   "name": "G2_statement",
+   "passed": true,
+   "details": {
+    "requirements": [
+     "R1",
+     "R2",
+     "R3",
+     "R4",
+     "R5"
+    ],
+    "words": 216,
+    "problems": []
+   },
+   "seconds": 0.0
+  },
+  "G8_fairness": {
+   "name": "G8_fairness",
+   "passed": true,
+   "details": {
+    "tests": [
+     {
+      "name": "test_open_file_atomic_backup_success",
+      "covers": [
+       "R1",
+       "R2"
+      ],
+      "verdict": "aligned",
+      "reason": "The test correctly checks that the destination file is updated and the backup file is created with the original content."
+     },
+     {
+      "name": "test_open_file_atomic_backup_no_existing_file",
+      "covers": [
+       "R1",
+       "R3"
+      ],
+      "verdict": "aligned",
+      "reason": "The test verifies that no backup file is created when the destination file does not initially exist."
+     },
+     {
+      "name": "test_open_file_atomic_backup_non_atomic_raises_value_error",
+      "covers": [
+       "R1",
+       "R4"
+      ],
+      "verdict": "aligned",
+      "reason": "The test ensures a ValueError is raised when backup_extension is provided with atomic=False."
+     },
+     {
+      "name": "test_open_file_atomic_backup_write_failure",
+      "covers": [
+       "R1",
+       "R5"
+      ],
+      "verdict": "aligned",
+      "reason": "The test validates that original file remains unchanged and no backup is created if writing fails before closing."
+     }
+    ],
+    "uncovered": [],
+    "judge_model": "gemini-3.5-flash-lite"
+   },
+   "seconds": 0.0
+  },
+  "G3_fail_at_base": {
+   "name": "G3_fail_at_base",
+   "passed": true,
+   "details": {
+    "f2p": [
+     "tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_no_existing_file",
+     "tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_non_atomic_raises_value_error",
+     "tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_success",
+     "tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_write_failure"
+    ],
+    "passing_at_base": [],
+    "collection_errors": [],
+    "critique": ""
+   },
+   "seconds": 1.02
+  },
+  "G4_pass_with_patch": {
+   "name": "G4_pass_with_patch",
+   "passed": false,
+   "details": {
+    "failing": [
+     "tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_write_failure"
+    ],
+    "rounds": 4
+   },
+   "seconds": 0.0
+  }
+ },
+ "f2p": [
+  "tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_no_existing_file",
+  "tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_non_atomic_raises_value_error",
+  "tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_success",
+  "tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_write_failure"
+ ],
+ "instruction": "# Support backup_extension parameter in open_file for atomic writes\n\n## Context\nDevelopers writing files atomically using `click.open_file()` need a built-in mechanism to preserve a backup copy of the original file before it is replaced.\n\n## Requirements\nR1. `click.open_file()` accepts an optional keyword-only parameter `backup_extension` of type `str | None` defaulting to `None`.\nR2. When `click.open_file()` is called with `mode='w'`, `atomic=True`, and a non-empty `backup_extension`, closing the file creates a backup copy of the original destination file by appending the `backup_extension` string to the destination filename.\nR3. If the destination file does not exist when `click.open_file()` is closed with `atomic=True` and a `backup_extension`, no backup file is created.\nR4. If `backup_extension` is provided but `atomic=False`, `click.open_file()` raises a `ValueError`.\nR5. If writing to the temporary file fails before the file is closed, the original destination file and any existing backup file remain completely unchanged.\n\n## Public API\n- Add `backup_extension: str | None = None` parameter to `click.open_file()` in `src/click/utils.py`.\n\n## Examples\n```python\nimport click\n\n# Creates 'config.json.bak' with the original contents upon closing\nwith click.open_file('config.json', 'w', atomic=True, backup_extension='.bak') as f:\n    f.write('new content')\n```\n\n## Out of scope\n- Changes to parameter types other than `click.open_file()`.\n- Backup rotation or timestamping schemes.\n\n## Constraints\n- Existing behaviour and existing tests must keep working.\n- No new dependencies.\n",
+ "test_path": "tests/test_kk_open_file_atomic_backup.py",
+ "test_code": "import os\nimport pytest\nimport click\n\n\n# covers: R1, R2\ndef test_open_file_atomic_backup_success(tmp_path):\n    p = tmp_path / \"config.json\"\n    p.write_text(\"original content\")\n\n    with click.open_file(str(p), \"w\", atomic=True, backup_extension=\".bak\") as f:\n        f.write(\"new content\")\n\n    assert p.read_text() == \"new content\"\n    backup_path = tmp_path / \"config.json.bak\"\n    assert backup_path.read_text() == \"original content\"\n\n\n# covers: R1, R3\ndef test_open_file_atomic_backup_no_existing_file(tmp_path):\n    p = tmp_path / \"new_file.json\"\n\n    with click.open_file(str(p), \"w\", atomic=True, backup_extension=\".bak\") as f:\n        f.write(\"brand new\")\n\n    assert p.read_text() == \"brand new\"\n    backup_path = tmp_path / \"new_file.json.bak\"\n    assert not backup_path.exists()\n\n\n# covers: R1, R4\ndef test_open_file_atomic_backup_non_atomic_raises_value_error(tmp_path):\n    p = tmp_path / \"config.json\"\n\n    with pytest.raises(ValueError):\n        with click.open_file(str(p), \"w\", atomic=False, backup_extension=\".bak\") as f:\n            f.write(\"content\")\n\n\n# covers: R1, R5\ndef test_open_file_atomic_backup_write_failure(tmp_path):\n    p = tmp_path / \"config.json\"\n    p.write_text(\"original content\")\n\n    with pytest.raises(RuntimeError):\n        with click.open_file(str(p), \"w\", atomic=True, backup_extension=\".bak\") as f:\n            f.write(\"partial content\")\n            raise RuntimeError(\"disk full\")\n\n    assert p.read_text() == \"original content\"\n    backup_path = tmp_path / \"config.json.bak\"\n    assert not backup_path.exists()\n",
+ "patch": "",
+ "history": [
+  {
+   "stage": "statement",
+   "event": "draft",
+   "attempt": 1,
+   "passed": true,
+   "problems": []
+  },
+  {
+   "stage": "tests",
+   "event": "fairness",
+   "attempt": 1,
+   "passed": true,
+   "critique": ""
+  },
+  {
+   "stage": "tests",
+   "event": "fail_at_base",
+   "attempt": 1,
+   "f2p": [
+    "tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_extension",
+    "tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_no_existing_file",
+    "tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_write_failure",
+    "tests/test_kk_open_file_atomic_backup.py::test_open_file_backup_extension_without_atomic"
+   ],
+   "passing_at_base": [
+    "tests/test_kk_open_file_atomic_backup.py::test_open_file_backup_extension_default_none"
+   ],
+   "collection_errors": [],
+   "critique": ""
+  },
+  {
+   "stage": "implement",
+   "event": "result",
+   "attempt": 1,
+   "passed": false,
+   "rounds": 4,
+   "failing": [
+    "tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_write_failure"
+   ],
+   "log": [
+    {
+     "round": 1,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 2,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_extension",
+      "tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_write_failure"
+     ]
+    },
+    {
+     "round": 2,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 1,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_write_failure"
+     ]
+    },
+    {
+     "round": 3,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 1,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_write_failure"
+     ]
+    },
+    {
+     "round": 4,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 1,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_write_failure"
+     ]
+    }
+   ]
+  },
+  {
+   "stage": "tests",
+   "event": "fairness",
+   "attempt": 1,
+   "passed": true,
+   "critique": ""
+  },
+  {
+   "stage": "tests",
+   "event": "fail_at_base",
+   "attempt": 1,
+   "f2p": [
+    "tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_no_existing_file",
+    "tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_non_atomic_raises_value_error",
+    "tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_success",
+    "tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_write_failure"
+   ],
+   "passing_at_base": [],
+   "collection_errors": [],
+   "critique": ""
+  },
+  {
+   "stage": "implement",
+   "event": "result",
+   "attempt": 2,
+   "passed": false,
+   "rounds": 4,
+   "failing": [
+    "tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_write_failure"
+   ],
+   "log": [
+    {
+     "round": 1,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 1,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_write_failure"
+     ]
+    },
+    {
+     "round": 2,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 1,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_write_failure"
+     ]
+    },
+    {
+     "round": 3,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 1,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_write_failure"
+     ]
+    },
+    {
+     "round": 4,
+     "model": "gemini-3.5-flash-lite",
+     "edits": 1,
+     "apply_problems": [],
+     "f2p_failing": [
+      "tests/test_kk_open_file_atomic_backup.py::test_open_file_atomic_backup_write_failure"
+     ]
+    }
+   ]
+  },
+  {
+   "stage": "factory",
+   "event": "rejected",
+   "reason": "G4/G5: no implementation passed all feature tests without regressions; still failing ['test_open_file_atomic_backup_write_failure']"
+  },
+  {
+   "stage": "factory",
+   "event": "done",
+   "status": "rejected",
+   "seconds": 15.8
+  }
+ ]
+}
