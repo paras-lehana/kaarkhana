@@ -15,6 +15,8 @@ from pathlib import Path
 from kaarkhana.adapters.base import RepoAdapter
 
 TEMPLATES = Path(__file__).parent / "templates"
+FEATURE_TIMEOUT_S = 90  # one feature-test file: seconds normally; a hang (e.g. a mutant that loops) is cut here
+SUITE_TIMEOUT_S = 900  # the whole suite: about a minute normally
 
 
 def build_image(adapter: RepoAdapter, cache_dir: Path) -> str:
@@ -41,9 +43,15 @@ class Workbench:
                         "-v", f"{self.work}:/work", image, "sleep", "infinity"], check=True, capture_output=True)
 
     def sh(self, cmd: str, timeout: int = 900) -> tuple[int, str]:
-        proc = subprocess.run(["docker", "exec", self.name, "bash", "-lc", cmd], capture_output=True, text=True,
-                              encoding="utf-8", errors="replace", timeout=timeout)
-        return proc.returncode, proc.stdout + proc.stderr
+        """Run `cmd` in the container. `timeout` runs INSIDE the container and kills the whole command (a hung
+        pytest included; killing `docker exec` alone would leave it running). Exit code 124 means it timed out."""
+        proc = subprocess.run(["docker", "exec", self.name, "timeout", "-k", "10", str(timeout), "bash", "-lc", cmd],
+                              capture_output=True, text=True, encoding="utf-8", errors="replace",
+                              timeout=timeout + 60)
+        out = proc.stdout + proc.stderr
+        if proc.returncode == 124:
+            out += f"\n[kaarkhana: command timed out after {timeout}s and was killed]\n"
+        return proc.returncode, out
 
     def reset(self) -> None:
         """Back to the pristine base commit (tracked and untracked changes dropped)."""
@@ -76,11 +84,19 @@ class Workbench:
         rc, out = self.sh(f"cd /repo && git diff --no-color --no-ext-diff{spec}")
         return out if out.endswith("\n") or not out else out + "\n"
 
-    def run_tests(self, paths: list[str] | None = None, timeout: int = 900) -> tuple[dict[str, str], str]:
-        """Run tests and return ({node_id: outcome}, tail of the pytest output)."""
+    def run_tests(self, paths: list[str] | None = None, timeout: int | None = None) -> tuple[dict[str, str], str]:
+        """Run tests and return ({node_id: outcome}, tail of the pytest output).
+
+        A feature-test file runs in seconds, so it gets FEATURE_TIMEOUT_S; the whole suite gets SUITE_TIMEOUT_S.
+        A run that times out returns no outcomes, so every test in it counts as not passed (a mutant that hangs
+        is killed, an implementation that hangs fails)."""
+        timeout = timeout or (FEATURE_TIMEOUT_S if paths else SUITE_TIMEOUT_S)
         results = f"/work/results-{uuid.uuid4().hex[:6]}.json"
         cmd = self.adapter.test_command(paths, results, "/work/plugin")
-        _, out = self.sh(cmd, timeout=timeout)
+        rc, out = self.sh(cmd, timeout=timeout)
+        if rc == 124:
+            (self.work / Path(results).name).unlink(missing_ok=True)
+            return {}, out[-6000:]
         host = self.work / Path(results).name
         outcomes = json.loads(host.read_text(encoding="utf-8")) if host.exists() else {}
         host.unlink(missing_ok=True)
