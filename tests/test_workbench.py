@@ -24,7 +24,9 @@ def test_commands_run_under_timeout_inside_the_container(tmp_path, monkeypatch):
     monkeypatch.setattr(subprocess, "run", fake)
     wb.sh("echo hi", timeout=30)
     args, kw = calls[0]
-    assert args[:3] == ["docker", "exec", "kk-wb-test"] and args[3:7] == ["timeout", "-k", "10", "30"]
+    assert args[:2] == ["docker", "exec"] and args[4] == "kk-wb-test"
+    assert args[2:4] == ["-e", "PYTHONHASHSEED=0"]  # pytest's dict/set diffs print in hash order
+    assert args[5:9] == ["timeout", "-k", "10", "30"]
     assert kw["timeout"] > 30  # the host-side limit is only a backstop
 
 
@@ -34,7 +36,7 @@ def test_a_timed_out_test_run_has_no_outcomes(tmp_path, monkeypatch):
     monkeypatch.setattr(subprocess, "run", fake)
     outcomes, tail = wb.run_tests(["tests/test_kk.py"])
     assert outcomes == {} and "timed out after 90s" in tail
-    assert calls[0][0][6] == str(wbmod.FEATURE_TIMEOUT_S)
+    assert calls[0][0][8] == str(wbmod.FEATURE_TIMEOUT_S)
 
 
 class _HungBench:

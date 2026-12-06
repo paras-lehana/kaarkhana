@@ -135,16 +135,17 @@ class LLM:
         return reply
 
     def _replay_index(self) -> dict[str, Path]:
-        """Masked request key -> cassette file. Test-runner output that is fed back to the model (pytest's
-        "in 1.23s", memory addresses, temp-dir counters) differs between runs; replay, and a resumed record run,
-        match on everything else."""
+        """Masked request key -> cassette file, for record mode only (replay is exact). Test-runner output that is
+        fed back to the model (pytest's "in 1.23s", memory addresses, temp-dir counters, hash-ordered assertion
+        detail) differs between runs; a resumed record run matches on everything else."""
         with self._lock:
             if self._index is None:
                 self._index = {}
-                for f in sorted(self.dir.glob("*.json")):
+                # Oldest first, so the newest answer to an equivalent request wins: the one the last run used.
+                for f in sorted(self.dir.glob("*.json"), key=lambda p: (p.stat().st_mtime, p.name)):
                     rec = json.loads(f.read_text(encoding="utf-8"))
                     if "request" in rec:
-                        self._index.setdefault(_key(_masked(rec["request"])), f)
+                        self._index[_key(_masked(rec["request"]))] = f
             return self._index
 
     # -- transport --------------------------------------------------------------------------------
@@ -257,8 +258,18 @@ def mask_volatile(text: str) -> str:
     return text
 
 
+# pytest's assertion detail ("E   Differing items: {'a': 1} != {'a': 2}") lists dict and set items in hash order,
+# which varied between runs until the workbench pinned PYTHONHASHSEED; the lookup key ignores those lines, so a
+# record run can still reuse an answer recorded before the pin. Replay never uses this key.
+_ASSERT_DETAIL = re.compile(r"^E\s.*\n?", re.MULTILINE)
+
+
+def _lookup_text(text: str) -> str:
+    return _ASSERT_DETAIL.sub("", mask_volatile(text))
+
+
 def _masked(request: dict[str, Any]) -> dict[str, Any]:
-    return {**request, "messages": [{**m, "content": mask_volatile(m.get("content", ""))}
+    return {**request, "messages": [{**m, "content": _lookup_text(m.get("content", ""))}
                                     for m in request.get("messages", [])]}
 
 

@@ -87,6 +87,7 @@ arguments and upstream commit, then compares each rebuilt package with the shipp
 
 ```bash
 python -m kaarkhana replay --run-id sample --out /tmp/kaarkhana-replay   # exit 0 = every package identical
+python -m kaarkhana package --run-id sample --tasks tasks   # rebuild the shipped packages from runs/sample/drafts
 ```
 
 ## Repository layout

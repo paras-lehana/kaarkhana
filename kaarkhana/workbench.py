@@ -63,8 +63,11 @@ class Workbench:
 
     def sh(self, cmd: str, timeout: int = 900) -> tuple[int, str]:
         """Run `cmd` in the container. `timeout` runs INSIDE the container and kills the whole command (a hung
-        pytest included; killing `docker exec` alone would leave it running). Exit code 124 means it timed out."""
-        proc = subprocess.run(["docker", "exec", self.name, "timeout", "-k", "10", str(timeout), "bash", "-lc", cmd],
+        pytest included; killing `docker exec` alone would leave it running). Exit code 124 means it timed out.
+        PYTHONHASHSEED is pinned: pytest lists a dict comparison's differing items in hash order, and that text is
+        quoted back to the model, so an unpinned seed made the same failure read differently in every run."""
+        proc = subprocess.run(["docker", "exec", "-e", "PYTHONHASHSEED=0", self.name,
+                               "timeout", "-k", "10", str(timeout), "bash", "-lc", cmd],
                               capture_output=True, text=True, encoding="utf-8", errors="replace",
                               timeout=timeout + 60)
         out = proc.stdout + proc.stderr

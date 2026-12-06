@@ -87,6 +87,36 @@ def test_record_mode_stores_a_masked_hit_under_the_request_s_own_key(tmp_path):
     assert alias["text"] == "PATCH" and alias["request"] == new and alias["served_from"] == _key(old)
 
 
+def test_record_mode_reuses_the_newest_answer_when_only_hash_ordered_detail_changed(tmp_path):
+    """The strict replay of `sample` missed one implement prompt: pytest listed a dict's differing items in another
+    order. A record run must reuse the answer the last run used, and only for that kind of difference."""
+    import json
+    import os
+
+    from kaarkhana.llm import LLM, _key
+
+    def req(text):
+        return {"models": ["strong"], "temperature": 0.1, "max_tokens": 32000, "reasoning_effort": "medium",
+                "messages": [{"role": "user", "content": text}]}
+
+    head = "def f(a, b):\n    return a != b\n\n```\nFAILED t.py::test_info\n"
+    run_order = head + "E     {'commands': {}} != {'commands': {'x': 1}}\nE     {'params': []} != {'params': [1]}\n"
+    for name, text, answer, age in (("older", run_order, "OLD PATCH", 100), ("newer", run_order, "RUN PATCH", 50)):
+        path = tmp_path / f"{name}.json"  # two recordings of the same request, from two runs
+        path.write_text(json.dumps({"role": "implement", "request": req(text), "text": answer, "model": "strong",
+                                    "usage": {}}), encoding="utf-8")
+        os.utime(path, (1_000_000 - age, 1_000_000 - age))
+    llm = LLM(LLMConfig("u", "", ("strong",), "record", 4.1), tmp_path)
+    seed0 = head + "E     {'params': []} != {'params': [1]}\nE     {'commands': {}} != {'commands': {'x': 1}}\n"
+    reply = llm.chat("implement", [{"role": "user", "content": seed0}], temperature=0.1)
+    assert reply.text == "RUN PATCH" and reply.cached
+    assert (tmp_path / f"{_key(req(seed0))}.json").exists()  # stored under its own key for an exact replay
+    code_changed = seed0.replace("return a != b", "return a == b")  # a code line is never ignored
+    assert _key(req(code_changed)) not in {p.stem for p in tmp_path.glob("*.json")}
+    from kaarkhana.llm import _masked
+    assert _key(_masked(req(code_changed))) != _key(_masked(req(seed0)))
+
+
 def test_runner_output_is_stable_before_anyone_slices_it():
     from kaarkhana.workbench import stable_output
 
