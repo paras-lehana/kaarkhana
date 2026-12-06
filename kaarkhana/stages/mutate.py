@@ -4,16 +4,19 @@ Boundary: pure text processing; applying a mutant and running the tests is the i
 
 from __future__ import annotations
 
+import io
 import re
+import tokenize
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
 # Fixed operator order: round-robin selection walks this order, so the chosen set is stable and diverse.
-OPERATORS = ("cmp_flip", "bool_flip", "negate_cond", "const_tweak", "return_none", "drop_raise", "arith_flip")
+OPERATORS = ("cmp_flip", "bool_flip", "negate_cond", "const_tweak", "return_none", "drop_raise", "arith_flip",
+             "drop_stmt")
 OUTCOMES = ("killed", "survived", "invalid")
 
-_HUNK_RE = re.compile(r"^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@")
+_HUNK_RE = re.compile(r"^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 _SKIP_KIND_RE = re.compile(r"^(?:async\s+def\s|def\s|class\s|@|import\s|from\s)")
 _CMP_RE = re.compile(r"<<=?|>>=?|->|<=|>=|==|!=|<|>| not in | in | is not | is ")
 _CMP_SWAP = {
@@ -29,6 +32,10 @@ _RETURN_RE = re.compile(r"^(\s*)return\s+(\S.*?)\s*$")
 _RAISE_RE = re.compile(r"^(\s*)raise\s+\S")
 _ARITH_RE = re.compile(r" [+*-] ")
 _ARITH_SWAP = {" + ": " - ", " - ": " + ", " * ": " / "}
+# Statement deletion never touches control flow, block headers or lines other operators already cover.
+_KEEP_STMT_RE = re.compile(r"^\s*(?:return|raise|pass|break|continue|global|nonlocal|yield|else|elif|if|for|"
+                           r"while|try|except|finally|with|async|match|case)\b")
+_ANNOTATION_RE = re.compile(r"^\s*[A-Za-z_][\w.]*\s*:")
 _MASK = "\0"
 
 
@@ -166,9 +173,10 @@ def _path(header: str) -> str:
     return raw[2:] if raw.startswith(("a/", "b/")) else raw
 
 
-def _hunks(lines: list[str]) -> list[tuple[str, list[tuple[int, str, str]]]]:
-    """Split a unified diff into (file, [(patch index, tag, body)]) hunks using the hunk line counts."""
-    hunks: list[tuple[str, list[tuple[int, str, str]]]] = []
+def _hunks(lines: list[str]) -> list[tuple[str, int, list[tuple[int, str, str]]]]:
+    """Split a unified diff into (file, first new-file line, [(patch index, tag, body)]) hunks using the hunk
+    line counts."""
+    hunks: list[tuple[str, int, list[tuple[int, str, str]]]] = []
     file = ""
     old_rem = new_rem = 0
     for i, raw in enumerate(lines):
@@ -177,7 +185,7 @@ def _hunks(lines: list[str]) -> list[tuple[str, list[tuple[int, str, str]]]]:
             if tag == "\\":
                 continue
             if tag in " -+":
-                hunks[-1][1].append((i, tag, raw[1:]))
+                hunks[-1][2].append((i, tag, raw[1:]))
                 old_rem -= tag in " -"
                 new_rem -= tag in " +"
                 continue
@@ -192,20 +200,41 @@ def _hunks(lines: list[str]) -> list[tuple[str, list[tuple[int, str, str]]]]:
             m = _HUNK_RE.match(raw)
             if m:
                 old_rem = int(m.group(1) if m.group(1) is not None else 1)
-                new_rem = int(m.group(2) if m.group(2) is not None else 1)
-                hunks.append((file, []))
+                new_rem = int(m.group(3) if m.group(3) is not None else 1)
+                hunks.append((file, int(m.group(2)), []))
     return hunks
 
 
-def _added_lines(lines: list[str]) -> list[_Added]:
-    """Every `+` line of the patch with whether it is safe and meaningful to mutate."""
+def code_rows_of(src: str) -> set[int] | None:
+    """1-based rows of `src` that hold code (a NAME, NUMBER or OP token); docstring interiors, string-only
+    continuation lines and comments hold none. None when the source does not tokenize."""
+    try:
+        return {tok.start[0] for tok in tokenize.generate_tokens(io.StringIO(src).readline)
+                if tok.type in (tokenize.NAME, tokenize.NUMBER, tokenize.OP)}
+    except (tokenize.TokenError, SyntaxError):
+        return None
+
+
+def _added_lines(lines: list[str], code_rows: dict[str, set[int]] | None = None) -> list[_Added]:
+    """Every `+` line of the patch with whether it is safe and meaningful to mutate.
+
+    `code_rows` (file -> rows of the PATCHED file that hold code, from `code_rows_of`) makes this exact. Without it,
+    whether a hunk starts inside a docstring is guessed from the hunk's own triple quotes, and a hunk that starts
+    inside one docstring and ends inside the next one fools that guess (it once marked a whole method as string)."""
     added: list[_Added] = []
-    for file, body in _hunks(lines):
+    for file, new_start, body in _hunks(lines):
         new_side = [(i, tag, b[:-1] if b.endswith("\r") else b, "\r" if b.endswith("\r") else "") for i, tag, b in body if tag != "-"]
-        state = _hunk_start_state([t for _, _, t, _ in new_side])
+        rows = None if code_rows is None else code_rows.get(file)
+        state = _hunk_start_state([t for _, _, t, _ in new_side]) if rows is None else None
         depth = 0
         header_open = False  # inside a multi-line def/class/decorator/import header
-        for i, tag, text, eol in new_side:
+        for k, (i, tag, text, eol) in enumerate(new_side):
+            if rows is not None:
+                if new_start + k not in rows:  # no code on this row of the patched file: never mutated
+                    if tag == "+":
+                        added.append(_Added(i, file, text, eol, False, depth == 0))
+                    continue
+                state = None
             in_string = state is not None
             masked, code_end, state, hit = _scan(text, state)
             code = masked[:code_end]
@@ -288,6 +317,18 @@ def _op_arith_flip(text: str, masked: str, code_end: int, stmt_start: bool) -> s
     return None if m is None else text[: m.start()] + _ARITH_SWAP[m.group(0)] + text[m.end() :]
 
 
+def _op_drop_stmt(text: str, masked: str, code_end: int, stmt_start: bool) -> str | None:
+    """Statement deletion: a complete one-line simple statement (a call, an assignment, an append) becomes `pass`.
+    Without it, a patch made only of calls and assignments yields no mutants at all."""
+    code = masked[:code_end].rstrip()
+    if not stmt_start or not code.strip() or code.endswith((":", "\\", ",")) or _brackets(code) != (0, 0):
+        return None
+    if _KEEP_STMT_RE.match(code) or (_ANNOTATION_RE.match(code) and "=" not in code):
+        return None  # control flow, or a bare annotation (deleting it changes nothing at run time)
+    indent = len(code) - len(code.lstrip())
+    return text[:indent] + "pass" + text[len(code):]
+
+
 _OPS: dict[str, Callable[[str, str, int, bool], str | None]] = {
     "cmp_flip": _op_cmp_flip,
     "bool_flip": _op_bool_flip,
@@ -296,6 +337,7 @@ _OPS: dict[str, Callable[[str, str, int, bool], str | None]] = {
     "return_none": _op_return_none,
     "drop_raise": _op_drop_raise,
     "arith_flip": _op_arith_flip,
+    "drop_stmt": _op_drop_stmt,
 }
 
 
@@ -337,17 +379,18 @@ def _round_robin(pool: list[_Candidate], max_mutants: int) -> list[_Candidate]:
     return chosen
 
 
-def generate_mutants(patch: str, max_mutants: int = 12,
-                     skip: Callable[[str, str], bool] | None = None) -> list[Mutant]:
+def generate_mutants(patch: str, max_mutants: int = 12, skip: Callable[[str, str], bool] | None = None,
+                     code_rows: dict[str, set[int]] | None = None) -> list[Mutant]:
     """Deterministic mutants of the patch's added Python lines, at most `max_mutants`, ids m01.. in patch order.
 
-    `skip(file, stripped_line)` excludes lines known to hold no code (e.g. docstring interiors found by tokenizing
-    the patched file), before the round-robin choice, so every slot goes to a mutant a test could detect.
+    `code_rows` (file -> rows of the patched file that hold code) decides exactly which added lines are code;
+    `skip(file, stripped_line)` can exclude more lines. Both act before the round-robin choice, so every slot goes
+    to a mutant a test could detect.
     """
     if max_mutants <= 0:
         return []
     lines = patch.split("\n")
-    pool = [c for added in _added_lines(lines) if added.mutable
+    pool = [c for added in _added_lines(lines, code_rows) if added.mutable
             and not (skip is not None and skip(added.file, added.text.strip())) for c in _mutations(added)]
     chosen = sorted(_round_robin(pool, max_mutants), key=lambda c: (c.added.index, OPERATORS.index(c.operator)))
     mutants: list[Mutant] = []

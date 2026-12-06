@@ -12,6 +12,7 @@ import pytest
 from kaarkhana.stages.mutate import (
     OPERATORS,
     Mutant,
+    code_rows_of,
     generate_mutants,
     run_mutants,
     survivor_critique,
@@ -169,6 +170,7 @@ def test_full_mutant_pool_is_exactly_the_expected_line_operator_pairs() -> None:
         ("return_none", "return minimum"): "return None",
         ("const_tweak", "limit = 80 * 2"): "limit = 81 * 2",
         ("arith_flip", "limit = 80 * 2"): "limit = 80 / 2",
+        ("drop_stmt", "limit = 80 * 2"): "pass",
         ("cmp_flip", "if width > limit or False:"): "if width >= limit or False:",
         ("bool_flip", "if width > limit or False:"): "if width > limit and False:",
         ("negate_cond", "if width > limit or False:"): "if not (width > limit or False):",
@@ -201,7 +203,7 @@ def test_max_mutants_is_respected() -> None:
     assert len(generate_mutants(PATCH)) == 12
     assert len(generate_mutants(PATCH, max_mutants=3)) == 3
     assert generate_mutants(PATCH, max_mutants=0) == []
-    assert len(generate_mutants(PATCH, max_mutants=500)) == 21
+    assert len(generate_mutants(PATCH, max_mutants=500)) == 22
 
 
 def test_docstring_comment_def_import_and_non_python_lines_are_never_mutated() -> None:
@@ -222,11 +224,11 @@ def test_docstring_comment_def_import_and_non_python_lines_are_never_mutated() -
 
 
 def test_round_robin_spreads_over_operators_and_files() -> None:
-    seven = generate_mutants(PATCH, max_mutants=7)
-    assert {m.operator for m in seven} == set(OPERATORS)
+    one_each = generate_mutants(PATCH, max_mutants=len(OPERATORS))
+    assert {m.operator for m in one_each} == set(OPERATORS)
     twelve = generate_mutants(PATCH)
     assert {m.file for m in twelve} == {UTILS, TERMUI}
-    assert len({m.line_in_patch for m in seven}) >= 5
+    assert len({m.line_in_patch for m in one_each}) >= 5
 
 
 def test_strings_and_for_clauses_are_not_flipped() -> None:
@@ -376,3 +378,75 @@ def test_survivor_critique_lists_survivors_for_the_test_writer() -> None:
     assert "and 2 more surviving mutants" in short
     all_killed = run_mutants(mutants, lambda m: "killed")
     assert survivor_critique(all_killed) == ""
+
+
+def test_a_patch_of_plain_calls_and_assignments_still_has_mutants() -> None:
+    patch = "\n".join([
+        "--- a/src/click/core.py",
+        "+++ b/src/click/core.py",
+        "@@ -1,2 +1,6 @@",
+        " def close(self):",
+        "+    self._close_callbacks.append(f)",
+        "+    self._depth = depth",
+        "+    for cb in callbacks:",
+        "+        cb()",
+        "     pass",
+        "",
+    ])
+    got = {(m.operator, m.original.strip()): m.mutated.strip() for m in generate_mutants(patch, max_mutants=50)}
+    assert got[("drop_stmt", "self._close_callbacks.append(f)")] == "pass"
+    assert got[("drop_stmt", "cb()")] == "pass"
+    assert ("drop_stmt", "for cb in callbacks:") not in got  # block headers are never deleted
+
+
+def test_bare_annotations_are_not_deleted() -> None:
+    patch = "\n".join(["--- a/m.py", "+++ b/m.py", "@@ -1,1 +1,3 @@", " class C:", "+    items: list[int]",
+                       "+    size: int = 0", ""])
+    got = {(m.operator, m.original.strip()) for m in generate_mutants(patch, max_mutants=50)}
+    assert ("drop_stmt", "items: list[int]") not in got  # deleting it changes nothing at run time
+    assert ("drop_stmt", "size: int = 0") in got
+
+
+# The patched file; the hunk below starts inside a's docstring and ends inside b's (the shape that fooled the
+# triple-quote guess in the sample run: the docstring line looked like code and the real code like a string).
+PATCHED_SRC = "\n".join([
+    "class C:",  # 1
+    "    def a(self):",  # 2
+    '        """Doc start.',  # 3
+    "",  # 4
+    "        :param x: added doc line. Defaults to 0.",  # 5
+    '        """',  # 6
+    "        if not self.items:",  # 7
+    "            self.stack.callback(self.run)",  # 8
+    "        self.items.append(1)",  # 9
+    "",  # 10
+    "    def b(self):",  # 11
+    '        """Next doc',  # 12
+    "        continues.",  # 13
+    '        """',  # 14
+    "        return 1",  # 15
+    "",
+])
+DOC_HUNK = "\n".join([
+    "--- a/src/m.py", "+++ b/src/m.py", "@@ -4,6 +4,9 @@",
+    " ",
+    "+        :param x: added doc line. Defaults to 0.",
+    '         """',
+    "-        return self.old()",
+    "+        if not self.items:",
+    "+            self.stack.callback(self.run)",
+    "+        self.items.append(1)",
+    " ",
+    "     def b(self):",
+    '         """Next doc',
+    "",
+])
+
+
+def test_code_rows_from_the_patched_file_decide_what_is_code() -> None:
+    rows = code_rows_of(PATCHED_SRC)
+    assert {7, 8, 9, 15} <= rows and not {4, 5, 13} & rows
+    exact = {m.original.strip() for m in generate_mutants(DOC_HUNK, max_mutants=50, code_rows={"src/m.py": rows})}
+    assert exact == {"if not self.items:", "self.stack.callback(self.run)", "self.items.append(1)"}
+    guessed = {m.original.strip() for m in generate_mutants(DOC_HUNK, max_mutants=50)}
+    assert "if not self.items:" not in guessed  # the hunk-only guess gets this shape wrong; code_rows fixes it

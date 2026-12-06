@@ -7,10 +7,8 @@ Boundary: no packaging and no Harbor (cli.py runs P6 and G9 for the tasks that p
 from __future__ import annotations
 
 import ast
-import io
 import re
 import time
-import tokenize
 import traceback
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,7 +19,7 @@ from kaarkhana.models import Candidate, GateResult, TaskDraft
 from kaarkhana.repo import RepoMirror
 from kaarkhana.stages import author
 from kaarkhana.stages.implement import implement
-from kaarkhana.stages.mutate import generate_mutants, run_mutants, survivor_critique
+from kaarkhana.stages.mutate import code_rows_of, generate_mutants, run_mutants, survivor_critique
 from kaarkhana.workbench import Workbench
 
 MIN_F2P = 3
@@ -216,42 +214,36 @@ def _mutant_runner(wb: Workbench, draft: TaskDraft):
     return run
 
 
-def _non_code_lines(wb: Workbench, patch: str) -> dict[str, set[str]]:
-    """Per touched .py file (patched), the stripped text of lines that hold no code: docstring and other
-    multi-line string interiors, string-only lines and comments. A mutant there can never be detected."""
+def _patched_code_rows(wb: Workbench, patch: str) -> dict[str, set[int]]:
+    """Per touched .py file, the rows of the PATCHED file that hold code (tokenized): a mutant on any other row
+    (docstring interiors, comments) can never be detected, and a hunk alone cannot always tell them apart."""
     wb.reset()
     ok, _ = wb.apply(patch)
-    out: dict[str, set[str]] = {}
+    out: dict[str, set[int]] = {}
     for path in (p for p in _TOUCHED.findall(patch) if p.endswith(".py")):
         if not ok:
             break
         try:
-            src = wb.read(path)
+            rows = code_rows_of(wb.read(path))
         except FileNotFoundError:
             continue
-        try:  # a row is code when it holds a NAME, NUMBER or OP token; docstring interiors and comments hold none
-            code_rows = {tok.start[0] for tok in tokenize.generate_tokens(io.StringIO(src).readline)
-                         if tok.type in (tokenize.NAME, tokenize.NUMBER, tokenize.OP)}
-        except (tokenize.TokenError, SyntaxError):
-            continue
-        rows = {i: ln.strip() for i, ln in enumerate(src.splitlines(), 1) if ln.strip()}
-        code_texts = {rows[r] for r in code_rows if r in rows}
-        out[path] = {text for r, text in rows.items() if r not in code_rows} - code_texts  # ambiguous text stays
+        if rows is not None:
+            out[path] = rows
     return out
 
 
 def _mutation(line: Line, draft: TaskDraft, wb: Workbench) -> None:
     """G7 with one survivor-driven augmentation round: surviving mutants become requests for missing tests
     (sauda build-loop lesson); each added test must fail at base, pass with the patch, and keep G8 fair."""
-    non_code = _non_code_lines(wb, draft.patch)
-    mutants = generate_mutants(draft.patch, max_mutants=12, skip=lambda f, text: text in non_code.get(f, set()))
-    skipped = sorted({m.original.strip() for m in generate_mutants(draft.patch, max_mutants=200)
-                      if m.original.strip() in non_code.get(m.file, set())})
+    rows = _patched_code_rows(wb, draft.patch)
+    mutants = generate_mutants(draft.patch, max_mutants=12, code_rows=rows)
+    exact = {m.original.strip() for m in generate_mutants(draft.patch, max_mutants=200, code_rows=rows)}
+    skipped = sorted({m.original.strip() for m in generate_mutants(draft.patch, max_mutants=200)} - exact)
     for attempt in range(1, 3):
         t0 = time.time()
         report = run_mutants(mutants, _mutant_runner(wb, draft))
         valid = report.killed + report.survived
-        passed = valid == 0 or report.kill_rate >= KILL_RATE
+        passed = valid > 0 and report.kill_rate >= KILL_RATE  # no valid mutant = sensitivity unmeasured
         details = {**report.to_dict(), "skipped_non_code": skipped[:20], "threshold": KILL_RATE}
         draft.gates["G7_mutation"] = GateResult("G7_mutation", passed, details, round(time.time() - t0, 2))
         draft.log("mutation", "report", attempt=attempt, kill_rate=report.kill_rate, killed=report.killed,
@@ -259,7 +251,10 @@ def _mutation(line: Line, draft: TaskDraft, wb: Workbench) -> None:
         if passed or attempt == 2 or not _augment(line, draft, wb, survivor_critique(report)):
             break
     if not draft.gates["G7_mutation"].passed:
-        raise Reject(f"G7 mutation: kill rate {draft.gates['G7_mutation'].details.get('kill_rate'):.2f} < {KILL_RATE}")
+        det = draft.gates["G7_mutation"].details
+        if det.get("killed", 0) + det.get("survived", 0) == 0:
+            raise Reject("G7 mutation: no valid mutant of the reference patch, so test sensitivity cannot be measured")
+        raise Reject(f"G7 mutation: kill rate {det.get('kill_rate'):.2f} < {KILL_RATE}")
 
 
 def _test_names(code: str) -> set[str]:
