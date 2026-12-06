@@ -59,12 +59,14 @@ earlier patch. Tasks that still disagree are rejected, never shipped.
 
 **What the implementer sees.** Rounds 1-2 see the statement, the editable source files and the pytest failure output.
 From round 3 they also see the source of the still-failing tests, as a developer would. The tests' fairness does not
-depend on this: it is judged separately by G8 against the statement alone.
+depend on this: it is judged separately by G8 against the statement alone. The edits arrive as search/replace blocks;
+what is judged is the container's files after each round, not whether every block applied.
 
 **Mutation augmentation (G7).** Mutants are one-line changes to the lines the reference patch adds (flip a
 comparison or a boolean, negate a condition, change a constant, return `None`, drop a `raise`). Lines with no code
 (docstrings, comments) are found by tokenising the patched file and are never mutated, since no test could catch
-them. If fewer than 60% of the mutants are caught, the surviving ones go to the test writer, which may add 1-4 tests,
+them. A mutant that makes the feature tests hang is cut off after 90 s and counts as caught. If fewer than 60% of
+the mutants are caught, the surviving ones go to the test writer, which may add 1-4 tests,
 only for behaviour the statement specifies. An added test is kept only if it fails at base, passes with the patch and
 the whole file still passes G8; existing tests are never rewritten.
 
@@ -159,6 +161,9 @@ Every guard below exists because a development run on click produced a bad task 
 | s1 | A judge reply was a bare JSON list and only its first element was parsed | JSON extraction takes the outermost bracket |
 | sample, 1st try | The strong model's free tier turned out to be 20 requests a day; four parallel workers spent it in two minutes and the run carried on with a weaker model | 429 bodies are read (per-minute vs per-day); the judge runs on high-quota models so the strong ones write; the run was stopped and redone |
 | sample, 2nd try | After a model's daily-quota 429, a request already in flight succeeded and reset its strike count, so every worker slept out the model's 24-hour cool-down (found with a stack dump of the live process) | a cool-down longer than two minutes is never slept through: the model is skipped; the rerun reused the recorded answers |
+| sample, wave 1 | Only 3 of 9 built tasks passed, and 5 unbuilt ideas were blocked as near-duplicates of selected tasks that were later rejected | selection waves: variation is enforced among the tasks that ship, so a later wave may build an idea that only clashed with a rejected task |
+| sample, wave 1 | Four rejected tasks already passed every feature test in their last round; each was rejected because one more edit block in the same reply did not match the file (49 of 126 blocks recorded so far quoted a line the file does not have) | the container's files are judged, not the edit log: once the feature tests pass, the full suite runs (G5) even if a block did not apply, since the shipped patch is the files' diff |
+| sample, wave 1 | A mutant of the mask-character feature looped forever inside a prompt; the mutation run waited out the 15-minute limit and the timeout exception crashed the task (and a timed-out `docker exec` leaves pytest running in the container) | every command runs under `timeout` inside the container; a feature-test file gets 90 s; a run that times out has no outcomes, so a hanging mutant counts as killed, the usual mutation-testing rule |
 
 ## 7. Assumptions
 

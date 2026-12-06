@@ -14,4 +14,8 @@ First release, for the Innodata AI Hackathon 2026 (Track 1, Coding Task Factory)
   models for the fairness judge, 429 bodies read (per-minute vs per-day), record/replay cassette with a masked lookup
   for volatile test-runner output, `--upstream` to pin the novelty search.
 - Packages are a pure function of their content (no timings), so a replayed run packages byte for byte.
+- Selection waves (`--waves`): when too few tasks pass, a later wave builds ideas that only clashed with rejected
+  tasks; `replay` reruns a recorded run offline and compares every package byte for byte.
+- The implementer is judged on the container's files: a stray edit block that did not apply no longer rejects a task
+  whose feature tests pass. Commands run under `timeout` inside the container; a hanging mutant counts as killed.
 - `runs/<id>/report.html` evidence page per run; `python -m kaarkhana validate` runs the Harbor nop/oracle matrix.
