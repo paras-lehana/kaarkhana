@@ -56,10 +56,12 @@ python -m kaarkhana validate --tasks tasks  # Harbor nop/oracle matrix for the s
 Every run ends with `runs/<id>/report.html`: one self-contained page with the funnel, a gate matrix, each shipped
 task (statement, tests, patch) and every rejected candidate with the gate and reason that stopped it.
 
-Reproduce the sample run **offline, without any API key**, from its recorded model exchanges:
+Reproduce the sample run **offline, without any API key**, from its recorded model exchanges. `replay` copies the
+cassette to a scratch folder, reruns the whole line (Docker is still used for every test gate) with the recorded
+arguments and upstream commit, then compares each rebuilt package with the shipped one byte for byte:
 
 ```bash
-KK_LLM_MODE=replay python -m kaarkhana run --repo click --run-id sample --tasks /tmp/replayed
+python -m kaarkhana replay --run-id sample --out /tmp/kaarkhana-replay   # exit 0 = every package identical
 ```
 
 ## Repository layout

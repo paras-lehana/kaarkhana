@@ -155,22 +155,28 @@ def _screen(candidates: list[Candidate], invalid_ids: set[str] | frozenset[str])
     return pool, rejected
 
 
-def _greedy(pool: list[Candidate], n: int) -> list[Candidate]:
-    """Max-min greedy over conflict-free candidates; ties go to the lowest id because the pool is id-sorted."""
+def _greedy(pool: list[Candidate], n: int, keep: list[Candidate] | tuple[Candidate, ...] = ()) -> list[Candidate]:
+    """Max-min greedy over conflict-free candidates; ties go to the lowest id because the pool is id-sorted.
+
+    `keep` are tasks already chosen in an earlier wave (they passed): new picks must be distinct from them and are
+    placed as far from them as possible. Returns the new picks only."""
     if n <= 0 or not pool:
         return []
-    dist = {(a.id, b.id): pair_distance(a, b) for a in pool for b in pool if a.id != b.id}
-    first = max(pool, key=lambda c: round(sum(dist[(c.id, o.id)] for o in pool if o.id != c.id), 6))
-    selected = [first]
-    remaining = [c for c in pool if c.id != first.id]
-    while len(selected) < n:
+    everyone = [*keep, *pool]
+    dist = {(a.id, b.id): pair_distance(a, b) for a in everyone for b in everyone if a.id != b.id}
+    if keep:
+        selected, remaining = list(keep), list(pool)
+    else:
+        first = max(pool, key=lambda c: round(sum(dist[(c.id, o.id)] for o in pool if o.id != c.id), 6))
+        selected, remaining = [first], [c for c in pool if c.id != first.id]
+    while len(selected) < len(keep) + n:
         eligible = [c for c in remaining if all(conflict(c, s) is None for s in selected)]
         if not eligible:
             break
         best = max(eligible, key=lambda c: min(dist[(c.id, s.id)] for s in selected))
         selected.append(best)
         remaining.remove(best)
-    return selected
+    return selected[len(keep):]
 
 
 def _pairwise(selected: list[Candidate]) -> list[dict[str, Any]]:
@@ -202,15 +208,21 @@ def _coverage(selected: list[Candidate]) -> dict[str, int]:
     }
 
 
-def select(candidates: list[Candidate], n: int, invalid_ids: set[str] | frozenset[str] = frozenset()) -> SelectionReport:
-    """Choose up to n mutually distinct candidates; never relaxes the conflict rule, reports any shortfall instead."""
-    pool, rejected = _screen(candidates, invalid_ids)
-    selected = _greedy(pool, n)
+def select(candidates: list[Candidate], n: int, invalid_ids: set[str] | frozenset[str] = frozenset(),
+           keep: list[Candidate] | tuple[Candidate, ...] = ()) -> SelectionReport:
+    """Choose up to n mutually distinct candidates; never relaxes the conflict rule, reports any shortfall instead.
+
+    `keep` (a later wave): tasks that already passed. Variation must hold among the tasks that ship, so a candidate
+    that only clashed with a task that was later rejected becomes eligible again; it must still differ from `keep`."""
+    kept = {c.id for c in keep}
+    pool, rejected = _screen([c for c in candidates if c.id not in kept], invalid_ids)
+    selected = _greedy(pool, n, keep)
     chosen = {c.id for c in selected}
+    against = [*keep, *selected]
     for c in pool:
         if c.id in chosen:
             continue
-        clash = next(((s, why) for s in selected if (why := conflict(c, s)) is not None), None)
+        clash = next(((s, why) for s in against if (why := conflict(c, s)) is not None), None)
         if clash is not None:
             s, why = clash
             rejected.append(_reject(c, "near-duplicate", f"near-duplicate of {s.id} ({s.title}): {why}"))
@@ -220,8 +232,8 @@ def select(candidates: list[Candidate], n: int, invalid_ids: set[str] | frozense
     return SelectionReport(
         selected=selected,
         rejected=rejected,
-        pairwise=_pairwise(selected),
-        coverage=_coverage(selected),
+        pairwise=_pairwise(against),
+        coverage=_coverage(against),
         shortfall=max(0, n - len(selected)),
     )
 

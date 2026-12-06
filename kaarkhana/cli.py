@@ -83,14 +83,33 @@ def cmd_run(args: argparse.Namespace) -> int:
     _say(f"P1 ideate: {len(cands)} candidates; G1 novelty rejected {len(invalid)}: {sorted(invalid)}")
 
     sel = select(cands, args.build, invalid_ids=invalid)
-    _dump(run_dir / "selection.json", sel.to_dict())
-    (run_dir / "variation.md").write_text(sel.to_markdown(), encoding="utf-8", newline="\n")
+    waves = [sel]
     _say(f"P2 select: building {[c.id for c in sel.selected]}")
 
     models.PROGRESS = _say
     line = Line(adapter, mirror, llm, image, run_dir / "work", set(p2p))
+    drafts: list[TaskDraft] = []
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        drafts = list(pool.map(lambda c: build_task(line, c), sel.selected))
+        batch = sel.selected
+        while batch:
+            drafts += list(pool.map(lambda c: build_task(line, c), batch))
+            passed = [d.candidate for d in drafts if d.status == "passed"]
+            if len(passed) >= args.ship or len(waves) >= args.waves:
+                break
+            # Next wave: variation must hold among the tasks that ship, so candidates that only clashed with a
+            # rejected task are eligible again; each must still differ from every task that passed.
+            built = {d.candidate.id for d in drafts}
+            nxt = select([c for c in cands if c.id not in built], max(args.ship - len(passed), args.workers),
+                         invalid_ids=invalid, keep=passed)
+            waves.append(nxt)
+            batch = nxt.selected
+            if batch:
+                _say(f"P2 select wave {len(waves)}: {len(passed)} passed so far; building {[c.id for c in batch]}")
+    _dump(run_dir / "selection.json", {**sel.to_dict(), "later_waves": [w.to_dict() for w in waves[1:]]})
+    (run_dir / "variation.md").write_text(
+        sel.to_markdown() + "".join(f"\n\n## Wave {i}: candidates kept apart from the tasks that passed earlier\n\n"
+                                    + w.to_markdown() for i, w in enumerate(waves[1:], start=2)),
+        encoding="utf-8", newline="\n")
     for d in drafts:
         d.gates = {"G1_novelty": novelty[d.candidate.id], **d.gates}
         d.p2p = p2p
@@ -118,7 +137,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     _dump(run_dir / "summary.json", {
         "run_id": args.run_id, "repo": adapter.spec.slug, "base_commit": adapter.spec.base_commit,
         "upstream_commit": mirror.upstream,
-        "args": {k: getattr(args, k) for k in ("repo", "candidates", "build", "ship", "profile_runs")},
+        "args": {k: getattr(args, k) for k in ("repo", "candidates", "build", "ship", "waves", "profile_runs")},
         "llm_models": list(llm.cfg.models), "llm_mode": llm.cfg.mode, "llm_calls": len(llm.calls),
         "llm_cached": sum(1 for c in llm.calls if c["cached"]), "candidates": len(cands),
         "novelty_rejected": sorted(invalid), "built": [d.task_name for d in drafts],
@@ -145,7 +164,7 @@ def cmd_replay(args: argparse.Namespace) -> int:
     run_args = argparse.Namespace(
         repo=rec.get("repo", summary["repo"].split("/")[-1]), run_id=args.run_id,
         candidates=rec.get("candidates", summary["candidates"]), build=rec.get("build", len(summary["built"])),
-        ship=rec.get("ship", max(1, len(summary["shipped"]))), workers=args.workers,
+        ship=rec.get("ship", max(1, len(summary["shipped"]))), waves=rec.get("waves", 1), workers=args.workers,
         profile_runs=rec.get("profile_runs", 3), skip_harbor=True, upstream=upstream, runs=str(out),
         cache=args.cache, tasks=str(out / "tasks"), harbor=args.harbor)
     cmd_run(run_args)
@@ -197,7 +216,9 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--run-id", default=time.strftime("run-%Y%m%d-%H%M%S"))
     run.add_argument("--candidates", type=int, default=12)
     run.add_argument("--build", type=int, default=7, help="how many selected candidates go down the line")
-    run.add_argument("--ship", type=int, default=5)
+    run.add_argument("--ship", type=int, default=5, help="target: stop once this many tasks passed every gate")
+    run.add_argument("--waves", type=int, default=3, help="selection waves: a later wave backfills candidates "
+                                                        "that only clashed with rejected tasks")
     run.add_argument("--workers", type=int, default=4)
     run.add_argument("--profile-runs", type=int, default=3)
     run.add_argument("--skip-harbor", action="store_true")

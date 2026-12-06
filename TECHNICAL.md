@@ -107,10 +107,14 @@ every rejected candidate.
 ## 5. Repeatability
 
 - **Record/replay cassette.** Every model exchange is stored under `runs/<id>/cassette/<sha256>.json`, keyed by the
-  full request. `KK_LLM_MODE=replay` reruns the whole pipeline offline, with no key, and fails loudly on a missing
-  entry rather than calling a model.
-- **Byte-identical packages.** Each task has `manifest.sha256`; packaging the same draft twice gives the same
-  manifest.
+  full request. `python -m kaarkhana replay --run-id sample` reruns the whole pipeline offline, with no key, into a
+  scratch folder, and fails loudly on a missing entry rather than calling a model. Test-runner output that is quoted
+  back to the implementer (pytest durations, object addresses, temp-dir counters) is masked when looking up an
+  answer, because it differs between runs; everything else must match exactly.
+- **Byte-identical packages.** Each task has `manifest.sha256`. A package holds no timings, so it is a pure function
+  of its content; `replay` ends by comparing every rebuilt manifest with the shipped one.
+- **Pinned upstream.** G1 searches the upstream commit recorded in the run (`--upstream`), so a later replay sees the
+  same "already upstream" answers.
 - **Pinned environment.** `python:3.12-slim`, `pytest==9.0.2` (click's own lock file), depth-1 fetch of the exact
   base commit, the remote removed so a solver sees no future history.
 - **Deterministic selection and mutation.** Both are pure functions with fixed tie-breaks.

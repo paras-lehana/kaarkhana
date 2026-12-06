@@ -196,3 +196,24 @@ def test_markdown_has_grid_pairwise_rejections_and_rule() -> None:
     assert "## Rule" in md and "re-skinned" in md
     for c in report.selected:
         assert c.title in md
+
+
+def test_later_wave_backfills_a_near_duplicate_of_a_rejected_task() -> None:
+    """Variation must hold among shipped tasks: a candidate that only clashed with a task that was later rejected
+    becomes eligible in the next wave, while one that clashes with a shipped task stays out."""
+    shipped = _c("a-table", "Echo a table", "Print rows as an aligned table.", ("utils", "new_api", "python_api"),
+                 ["src/click/utils.py"], ["columns align"])
+    failed = _c("b-mask", "Mask character", "Custom mask for hidden prompt input.",
+                ("termui", "new_attribute", "interactive_prompt"), ["src/click/termui.py"], ["mask shown"])
+    twin_of_failed = _c("c-menu", "Select menu", "Pick one of several choices in an interactive prompt.",
+                        ("termui", "new_attribute", "interactive_prompt"), ["src/click/termui.py"], ["menu shown"])
+    twin_of_shipped = _c("d-grid", "Echo a grid", "Print a grid of values with borders.",
+                         ("utils", "new_api", "python_api"), ["src/click/utils.py"], ["borders drawn"])
+    wave1 = select([shipped, failed, twin_of_failed, twin_of_shipped], 2)
+    assert {c.id for c in wave1.selected} == {"a-table", "b-mask"}
+    # b-mask was built and rejected; the next wave keeps a-table and may backfill c-menu, never d-grid.
+    wave2 = select([twin_of_failed, twin_of_shipped], 2, keep=[shipped])
+    assert [c.id for c in wave2.selected] == ["c-menu"]
+    assert any(r["id"] == "d-grid" and r["kind"] == "near-duplicate" and "a-table" in r["reason"]
+               for r in wave2.rejected)
+    assert wave2.shortfall == 1
