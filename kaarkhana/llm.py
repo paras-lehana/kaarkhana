@@ -104,12 +104,19 @@ class LLM:
         request = {"models": list(models), "messages": messages, "temperature": temperature,
                    "max_tokens": max_tokens, "reasoning_effort": effort}
         key = _key(request)
-        path = self.dir / f"{key}.json"
-        if self.cfg.mode in ("record", "replay") and not path.exists():
+        exact = path = self.dir / f"{key}.json"
+        if self.cfg.mode == "record" and not path.exists():  # reuse an answer to an equivalent earlier request
             path = self._replay_index().get(_key(_masked(request)), path)
+        # Replay is exact only: a record run stores every answer it served under the request's own key, so a miss
+        # here means the pipeline asked something different, and it must fail loudly, not serve a look-alike.
         if path.exists() and self.cfg.mode in ("record", "replay"):
             rec = json.loads(path.read_text(encoding="utf-8"))
             reply = Reply(rec["text"], rec["model"], True, 0.0, rec.get("usage", {}))
+            if self.cfg.mode == "record" and path != exact:
+                # Served by the masked lookup: store it under this request's own key too, so a replay of THIS run
+                # finds exactly the answer this run used (the masked index may hold several candidates).
+                alias = {**rec, "role": role, "request": request, "served_from": path.stem}
+                exact.write_text(json.dumps(alias, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
         elif self.cfg.mode == "replay":
             raise ReplayMiss(f"no cassette entry {key[:12]} for stage '{role}'")
         else:

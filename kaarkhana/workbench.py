@@ -8,6 +8,7 @@ Boundary: no model calls and no gate decisions; stages and gates.py interpret th
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import uuid
 from pathlib import Path
@@ -15,6 +16,24 @@ from pathlib import Path
 from kaarkhana.adapters.base import RepoAdapter
 
 TEMPLATES = Path(__file__).parent / "templates"
+# Test-runner output that differs between identical runs. It is masked BEFORE any caller slices or quotes it, so a
+# prompt that quotes a failure is a pure function of the code and the tests (and a replay finds it by exact key).
+# Narrow on purpose: pytest prints durations with two decimals, so a feature's own "5s" in an assertion survives.
+_RUNNER_VOLATILE = (
+    (re.compile(r"\b\d+\.\d\ds\b"), "<T>s"),  # "in 63.08s", "0.01s call"
+    (re.compile(r"\(\d+:\d\d:\d\d\)"), "(<T>)"),  # "(0:01:03)"
+    (re.compile(r"0x[0-9a-fA-F]{6,}"), "0x<ADDR>"),  # object reprs
+    (re.compile(r"pytest-\d+"), "pytest-<N>"),  # tmp_path counters
+    (re.compile(r"results-[0-9a-f]{6}"), "results-<ID>"),
+)
+
+
+def stable_output(text: str) -> str:
+    for pattern, repl in _RUNNER_VOLATILE:
+        text = pattern.sub(repl, text)
+    return text
+
+
 FEATURE_TIMEOUT_S = 90  # one feature-test file: seconds normally; a hang (e.g. a mutant that loops) is cut here
 SUITE_TIMEOUT_S = 900  # the whole suite: about a minute normally
 
@@ -94,6 +113,7 @@ class Workbench:
         results = f"/work/results-{uuid.uuid4().hex[:6]}.json"
         cmd = self.adapter.test_command(paths, results, "/work/plugin")
         rc, out = self.sh(cmd, timeout=timeout)
+        out = stable_output(out)
         if rc == 124:
             (self.work / Path(results).name).unlink(missing_ok=True)
             return {}, out[-6000:]
