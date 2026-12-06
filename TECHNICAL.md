@@ -63,9 +63,10 @@ depend on this: it is judged separately by G8 against the statement alone. The e
 what is judged is the container's files after each round, not whether every block applied.
 
 **Mutation augmentation (G7).** Mutants are one-line changes to the lines the reference patch adds (flip a
-comparison or a boolean, negate a condition, change a constant, return `None`, drop a `raise`). Lines with no code
-(docstrings, comments) are found by tokenising the patched file and are never mutated, since no test could catch
-them. A mutant that makes the feature tests hang is cut off after 90 s and counts as caught. If fewer than 60% of
+comparison or a boolean, negate a condition, change a constant or an operator, return `None`, drop a `raise`, delete
+a statement). The patched file is tokenised and only its code rows are mutated: docstrings and comments are never
+touched, since no test could catch them, and bare annotations are never deleted, since that changes nothing at run
+time. A patch with no valid mutant fails G7: its tests' sensitivity cannot be measured. A mutant that makes the feature tests hang is cut off after 90 s and counts as caught. If fewer than 60% of
 the mutants are caught, the surviving ones go to the test writer, which may add 1-4 tests,
 only for behaviour the statement specifies. An added test is kept only if it fails at base, passes with the patch and
 the whole file still passes G8; existing tests are never rewritten.
@@ -164,6 +165,7 @@ Every guard below exists because a development run on click produced a bad task 
 | sample, wave 1 | Only 3 of 9 built tasks passed, and 5 unbuilt ideas were blocked as near-duplicates of selected tasks that were later rejected | selection waves: variation is enforced among the tasks that ship, so a later wave may build an idea that only clashed with a rejected task |
 | sample, wave 1 | Four rejected tasks already passed every feature test in their last round; each was rejected because one more edit block in the same reply did not match the file (49 of 126 blocks recorded so far quoted a line the file does not have) | the container's files are judged, not the edit log: once the feature tests pass, the full suite runs (G5) even if a block did not apply, since the shipped patch is the files' diff |
 | sample, wave 1 | A mutant of the mask-character feature looped forever inside a prompt; the mutation run waited out the 15-minute limit and the timeout exception crashed the task (and a timed-out `docker exec` leaves pytest running in the container) | every command runs under `timeout` inside the container; a feature-test file gets 90 s; a run that times out has no outcomes, so a hanging mutant counts as killed, the usual mutation-testing rule |
+| sample, G7 audit | Checking the shipped tasks' evidence before submitting, one task had passed G7 with **zero** mutants. Its patch was calls and assignments only (no operator applied), and its main hunk began inside one docstring and ended inside the next, so the hunk-only guess of "inside a string" was inverted: the docstring prose looked like code and the whole new method looked like a string | the patched file is tokenised and its code rows decide what is mutated; a statement-deletion operator (`stmt` → `pass`) covers call-and-assignment code; zero valid mutants now fails G7 instead of passing it |
 
 ## 7. Assumptions
 
