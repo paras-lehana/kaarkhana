@@ -134,6 +134,17 @@ def test_repackaging_is_byte_identical_and_replaces_dir(tmp_path: Path) -> None:
     assert (again / "manifest.sha256").read_bytes() == (other / "manifest.sha256").read_bytes()
 
 
+def test_gate_timings_do_not_enter_the_package(tmp_path: Path) -> None:
+    """A replay takes different wall-clock time; the package must not change because of it."""
+    adapter = ClickAdapter()
+    slow = make_draft()
+    slow.gates["oracle"] = GateResult("oracle", True, {"f2p_passed": 1}, 99.0)
+    a = write_task_package(make_draft(), adapter.spec, adapter, tmp_path / "a")
+    b = write_task_package(slow, adapter.spec, adapter, tmp_path / "b")
+    assert (a / "manifest.sha256").read_bytes() == (b / "manifest.sha256").read_bytes()
+    assert '"seconds"' not in (a / "evidence.json").read_text(encoding="utf-8")
+
+
 @pytest.mark.parametrize("change", [{"f2p": []}, {"p2p": ["tests/test_kk_probe.py::test_probe_value"]},
                                     {"test_path": "tests/../evil; rm -rf /.py"}, {"patch": ""}])
 def test_rejects_bad_drafts(tmp_path: Path, change: dict) -> None:

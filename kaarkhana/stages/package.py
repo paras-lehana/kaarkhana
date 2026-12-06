@@ -126,7 +126,10 @@ def _evidence_json(draft: TaskDraft, repo: RepoSpec, evidence: dict[str, Any] | 
         "status": draft.status,
         "repo": {"slug": repo.slug, "base_commit": repo.base_commit, "base_ref": repo.base_ref},
         "candidate": draft.candidate.to_dict(),
-        "gates": {name: gate.to_dict() for name, gate in draft.gates.items()},
+        # Wall-clock seconds stay in runs/<id>/drafts: a package must be a pure function of its content, so a
+        # replayed run packages byte for byte.
+        "gates": {name: {k: v for k, v in gate.to_dict().items() if k != "seconds"}
+                  for name, gate in draft.gates.items()},
         "fail_to_pass": sorted(set(draft.f2p)),
         "pass_to_pass_count": len(set(draft.p2p)),
         "history": draft.history,

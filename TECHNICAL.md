@@ -154,6 +154,7 @@ Every guard below exists because a development run on click produced a bad task 
 | s1 | The stronger model numbers requirements `1. R1:` or `1. **Label**:` | requirement ids normalised in code |
 | s1 | A judge reply was a bare JSON list and only its first element was parsed | JSON extraction takes the outermost bracket |
 | sample, 1st try | The strong model's free tier turned out to be 20 requests a day; four parallel workers spent it in two minutes and the run carried on with a weaker model | 429 bodies are read (per-minute vs per-day); the judge runs on high-quota models so the strong ones write; the run was stopped and redone |
+| sample, 2nd try | After a model's daily-quota 429, a request already in flight succeeded and reset its strike count, so every worker slept out the model's 24-hour cool-down (found with a stack dump of the live process) | a cool-down longer than two minutes is never slept through: the model is skipped; the rerun reused the recorded answers |
 
 ## 7. Assumptions
 
