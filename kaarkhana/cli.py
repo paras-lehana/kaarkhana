@@ -20,7 +20,7 @@ from kaarkhana import models
 from kaarkhana.adapters import get_adapter
 from kaarkhana.factory import Line, build_task
 from kaarkhana.llm import LLM, LLMConfig
-from kaarkhana.models import TaskDraft
+from kaarkhana.models import Candidate, GateResult, TaskDraft
 from kaarkhana.report import write_report
 from kaarkhana.repo import RepoMirror
 from kaarkhana.stages.harbor import validate, write_matrix
@@ -180,6 +180,31 @@ def cmd_replay(args: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
+def _draft_from_record(rec: dict[str, Any], slug: str, repo_key: str, p2p: list[str]) -> TaskDraft:
+    return TaskDraft(slug=slug, candidate=Candidate.from_dict(rec["candidate"]), instruction_md=rec["instruction"],
+                     test_path=rec["test_path"], test_code=rec["test_code"], patch=rec["patch"], f2p=rec["f2p"],
+                     p2p=p2p, gates={k: GateResult(**g) for k, g in rec["gates"].items()},
+                     history=rec["history"], status=rec["status"], repo_key=repo_key)
+
+
+def cmd_package(args: argparse.Namespace) -> int:
+    """Rebuild a finished run's shipped task packages from its draft records: no model, no Docker. Used after a
+    packaging fix, so the published packages stay what the current code writes."""
+    run_dir = Path(args.runs) / args.run_id
+    summary = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
+    adapter = get_adapter(summary.get("args", {}).get("repo", "click"))
+    p2p = json.loads((run_dir / "pass_to_pass.json").read_text(encoding="utf-8"))
+    key = adapter.spec.key
+    prefix = f"{key}-"
+    for name in summary["shipped"]:
+        slug = name[len(prefix):] if name.startswith(prefix) else name
+        rec = json.loads((run_dir / "drafts" / f"{slug}.json").read_text(encoding="utf-8"))
+        draft = _draft_from_record(rec, slug, key, p2p)
+        path = write_task_package(draft, adapter.spec, adapter, Path(args.tasks), evidence={"run_id": args.run_id})
+        _say(f"package {name}: written to {path}")
+    return 0
+
+
 def cmd_report(args: argparse.Namespace) -> int:
     run_dir = Path(args.runs) / args.run_id
     print(write_report(run_dir, Path(args.out) if args.out else run_dir / "report.html"))
@@ -237,12 +262,14 @@ def main(argv: list[str] | None = None) -> int:
     rpl.add_argument("--run-id", default="sample")
     rpl.add_argument("--out", default="/tmp/kaarkhana-replay")
     rpl.add_argument("--workers", type=int, default=4)
-    for p in (run, val, prof, rep, rpl):
+    pkg = sub.add_parser("package", help="rebuild a run's shipped task packages from its draft records")
+    pkg.add_argument("--run-id", default="sample")
+    for p in (run, val, prof, rep, rpl, pkg):
         p.add_argument("--runs", default="runs")
         p.add_argument("--cache", default="cache")
         p.add_argument("--tasks", default="tasks")
         p.add_argument("--harbor", default="harbor")
     args = ap.parse_args(argv)
     commands = {"run": cmd_run, "validate": cmd_validate, "profile": cmd_profile, "report": cmd_report,
-                "replay": cmd_replay}
+                "replay": cmd_replay, "package": cmd_package}
     return commands[args.cmd](args)

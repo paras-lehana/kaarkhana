@@ -70,7 +70,7 @@ def run_one(task_dir: Path, agent: str, jobs_dir: Path, harbor_bin: str) -> dict
         why = "0 trials: Harbor did not accept the task dir" if not trials else f"{len(trials)} trials, expected 1"
         out["exception"] = f"{why} (harbor exit {code}): {_tail(log)}"
         return out
-    out["trial_dir"] = str(trials[0].parent)
+    out["trial_dir"] = trials[0].parent.relative_to(jobs_dir.resolve().parent).as_posix()  # jobs/nop/<task>/..
     try:
         out["reward"], out["exception"] = read_trial(trials[0])
     except (OSError, ValueError, AttributeError) as exc:

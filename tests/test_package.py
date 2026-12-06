@@ -139,10 +139,27 @@ def test_gate_timings_do_not_enter_the_package(tmp_path: Path) -> None:
     adapter = ClickAdapter()
     slow = make_draft()
     slow.gates["oracle"] = GateResult("oracle", True, {"f2p_passed": 1}, 99.0)
-    a = write_task_package(make_draft(), adapter.spec, adapter, tmp_path / "a")
+    fast = make_draft()
+    fast.log("factory", "done", status=fast.status, seconds=64.8)
+    slow.log("factory", "done", status=slow.status, seconds=79.1)  # the one field a replay of `sample` changed
+    a = write_task_package(fast, adapter.spec, adapter, tmp_path / "a")
     b = write_task_package(slow, adapter.spec, adapter, tmp_path / "b")
     assert (a / "manifest.sha256").read_bytes() == (b / "manifest.sha256").read_bytes()
     assert '"seconds"' not in (a / "evidence.json").read_text(encoding="utf-8")
+
+
+def test_a_draft_record_repackages_to_the_same_bytes(tmp_path: Path) -> None:
+    """`kaarkhana package` rebuilds shipped packages from runs/<id>/drafts; the record must lose nothing."""
+    from kaarkhana.cli import _draft_from_record, _draft_record
+
+    adapter = ClickAdapter()
+    draft = make_draft()
+    draft.log("factory", "done", status=draft.status, seconds=12.5)
+    rec = json.loads(json.dumps(_draft_record(draft)))  # through JSON, as on disk
+    again = _draft_from_record(rec, draft.slug, draft.repo_key, draft.p2p)
+    a = write_task_package(draft, adapter.spec, adapter, tmp_path / "a")
+    b = write_task_package(again, adapter.spec, adapter, tmp_path / "b")
+    assert (a / "manifest.sha256").read_bytes() == (b / "manifest.sha256").read_bytes()
 
 
 @pytest.mark.parametrize("change", [{"f2p": []}, {"p2p": ["tests/test_kk_probe.py::test_probe_value"]},

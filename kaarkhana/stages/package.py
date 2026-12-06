@@ -132,7 +132,7 @@ def _evidence_json(draft: TaskDraft, repo: RepoSpec, evidence: dict[str, Any] | 
                   for name, gate in draft.gates.items()},
         "fail_to_pass": sorted(set(draft.f2p)),
         "pass_to_pass_count": len(set(draft.p2p)),
-        "history": draft.history,
+        "history": [{k: v for k, v in event.items() if k != "seconds"} for event in draft.history],
         "evidence": evidence or {},
     }
     return json.dumps(doc, indent=2, ensure_ascii=False, default=str) + "\n"
