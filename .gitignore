@@ -6,9 +6,11 @@ __pycache__/
 *.pyc
 .venv/
 cache/
-jobs/
+/jobs/
 runs/*/work/
 runs/*/cache/
-runs/*/jobs/
+runs/*/jobs/**
+!runs/*/jobs/**/
+!runs/*/jobs/**/result.json
 .pytest_cache/
 tools/.remote

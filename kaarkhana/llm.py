@@ -105,7 +105,7 @@ class LLM:
                    "max_tokens": max_tokens, "reasoning_effort": effort}
         key = _key(request)
         path = self.dir / f"{key}.json"
-        if self.cfg.mode == "replay" and not path.exists():
+        if self.cfg.mode in ("record", "replay") and not path.exists():
             path = self._replay_index().get(_key(_masked(request)), path)
         if path.exists() and self.cfg.mode in ("record", "replay"):
             rec = json.loads(path.read_text(encoding="utf-8"))
@@ -125,7 +125,7 @@ class LLM:
 
     def _replay_index(self) -> dict[str, Path]:
         """Masked request key -> cassette file. Test-runner output that is fed back to the model (pytest's
-        "in 1.23s", memory addresses, temp-dir counters) differs between runs; replay matches on everything else."""
+        "in 1.23s", memory addresses, temp-dir counters) differs between runs; replay (and a resumed record run) match on everything else."""
         with self._lock:
             if self._index is None:
                 self._index = {}
