@@ -118,7 +118,11 @@ class LLM:
                 alias = {**rec, "role": role, "request": request, "served_from": path.stem}
                 exact.write_text(json.dumps(alias, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
         elif self.cfg.mode == "replay":
-            raise ReplayMiss(f"no cassette entry {key[:12]} for stage '{role}'")
+            misses = self.dir.parent / "replay-misses"  # the request that found no answer, to diff with the record
+            misses.mkdir(exist_ok=True)
+            (misses / f"{key}.json").write_text(json.dumps({"role": role, "request": request}, ensure_ascii=False,
+                                                           indent=1), encoding="utf-8", newline="\n")
+            raise ReplayMiss(f"no cassette entry {key[:12]} for stage '{role}' (request saved in {misses.name}/)")
         else:
             reply = self._live(models, messages, temperature, max_tokens, effort)
             if self.cfg.mode == "record":

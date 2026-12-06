@@ -8,7 +8,32 @@ Built for the Innodata AI Hackathon 2026, Track 1 (Coding Task Factory), on
 [pallets/click](https://github.com/pallets/click) at release **8.5.1**
 (`cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`).
 
-<!-- RESULTS -->
+## Results: the sample run on click 8.5.1
+
+- **18** ideas proposed; **1** rejected by G1; **13** built; **6** passed every gate and were packaged.
+- Harbor 0.25 on every shipped task: **6/6** with `nop` = 0.0 and `oracle` = 1.0 ([matrix](evidence/harbor-matrix.md)).
+- Every rejected task keeps the gate and the reason: [evidence page](evidence/report.html), [per-task histories](runs/sample/drafts/).
+
+| Task | Variation cell (subsystem · change · surface) | fail→pass tests | mutants caught | Harbor nop / oracle |
+|---|---|---|---|---|
+| [`click-command-fallback-handler`](tasks/click-command-fallback-handler/instruction.md) | commands · error_behaviour · cli_parsing | 4 | 9/12 | 0.0 / 1.0 |
+| [`click-context-cleanup-callbacks`](tasks/click-context-cleanup-callbacks/instruction.md) | context · cross_param_interaction · python_api | 4 | 12/12 | 0.0 / 1.0 |
+| [`click-duration-param-type`](tasks/click-duration-param-type/instruction.md) | types · new_param_type · cli_parsing | 8 | 11/12 | 0.0 / 1.0 |
+| [`click-echo-table-formatting`](tasks/click-echo-table-formatting/instruction.md) | utils · new_api · python_api | 8 | 12/12 | 0.0 / 1.0 |
+| [`click-help-option-groups`](tasks/click-help-option-groups/instruction.md) | help · output_format · help_text | 4 | 12/12 | 0.0 / 1.0 |
+| [`click-shell-completion-grouping`](tasks/click-shell-completion-grouping/instruction.md) | completion · validation_rule · environment | 6 | 10/12 | 0.0 / 1.0 |
+
+Rejected on the line (kept as failure cases):
+
+- `click-argument-nargs-bounds`: G4/G5: no implementation passed all feature tests without regressions; still failing ['test_max_args_validation', 'test_min_and_max_args_range', 'test_min_args_validation', 'test_validation_runs_after_option_parsing']
+- `click-cli-runner-prompt-input`: G4/G5: no implementation passed all feature tests without regressions; the feature tests pass but existing tests broke: ['tests/test_termui.py::test_prompt_and_confirm_ansi_respects_color[prompt-color]', 'tests/test_t...
+- `click-command-aliases`: G4/G5: no implementation passed all feature tests without regressions; still failing ['test_command_and_decorator_aliases_init', 'test_group_get_command_resolution', 'test_group_invocation_with_alias', 'test_help_outp...
+- `click-mutually-exclusive-options`: G4/G5: no implementation passed all feature tests without regressions; still failing ['test_mutually_exclusive_error', 'test_mutually_exclusive_multiple_options']
+- `click-open-file-atomic-backup`: G4/G5: no implementation passed all feature tests without regressions; still failing ['test_open_file_atomic_backup_write_failure']
+- `click-prompt-mask-char`: G7 mutation: kill rate 0.42 < 0.6
+- `click-prompt-select-menu`: G4/G5: no implementation passed all feature tests without regressions; still failing ['test_prompt_select_abort_eof']
+
+No two shipped tasks share both subsystem and change kind (6 distinct cells for 6 tasks); pairwise distances are in [variation.md](evidence/variation.md).
 
 ## Why a factory needs guards
 

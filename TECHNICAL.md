@@ -134,6 +134,11 @@ every rejected candidate.
 | Validation | Harbor 0.25.0, Docker | The judges' own harness |
 | Building Kaarkhana itself | Claude Code (Claude Opus 5.5) | Coding assistant for the pipeline source; it does not generate the sample tasks |
 
+In the sample run the strong models' free daily quotas ran out early (the preview model allows 20 requests a
+day), so most writing fell through to the failover: of 104 writing calls, `gemini-3.5-flash-lite` answered 82,
+`gemini-4-hydrogen` 13 and `gemini-3.6-flash` 9 (`runs/sample/llm_calls.json`). The gates are why that is safe: a
+weaker writer produces more rejections, not worse shipped tasks.
+
 Any OpenAI-compatible endpoint can be swapped in with `KK_LLM_BASE_URL`, `KK_LLM_API_KEY`, `KK_LLM_MODELS` and
 `KK_LLM_LIGHT_MODELS`. The model that answered each call is recorded in `runs/<id>/llm_calls.json` and in the cassette,
 so the evidence page shows exactly which model wrote what.
