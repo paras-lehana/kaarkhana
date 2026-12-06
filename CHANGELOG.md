@@ -20,4 +20,6 @@ First release, for the Innodata AI Hackathon 2026 (Track 1, Coding Task Factory)
   whose feature tests pass. Commands run under `timeout` inside the container; a hanging mutant counts as killed.
 - G7 mutates exactly the code rows of the tokenised patched file, adds statement deletion, and fails a patch with no
   valid mutant (one task had passed with zero).
+- Deterministic prompts: test-runner output is masked inside the workbench before it is cut or quoted; a record run
+  stores every answer it served under the request's own key; replay is exact-only.
 - `runs/<id>/report.html` evidence page per run; `python -m kaarkhana validate` runs the Harbor nop/oracle matrix.

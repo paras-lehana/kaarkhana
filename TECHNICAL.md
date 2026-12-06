@@ -111,9 +111,12 @@ every rejected candidate.
 
 - **Record/replay cassette.** Every model exchange is stored under `runs/<id>/cassette/<sha256>.json`, keyed by the
   full request. `python -m kaarkhana replay --run-id sample` reruns the whole pipeline offline, with no key, into a
-  scratch folder, and fails loudly on a missing entry rather than calling a model. Test-runner output that is quoted
-  back to the implementer (pytest durations, object addresses, temp-dir counters) is masked when looking up an
-  answer, because it differs between runs; everything else must match exactly.
+  scratch folder. Replay is **exact only**: a miss means the pipeline asked something different, so it fails loudly
+  instead of calling a model or serving a look-alike answer.
+- **Deterministic prompts.** Test-runner output that is quoted back to the implementer (pytest durations, object
+  addresses, temp-dir counters) is masked inside the workbench, before any stage cuts or quotes it, so a prompt is a
+  pure function of the code and the tests. A record run may reuse an earlier answer to an equivalent request, and it
+  then stores that answer under the new request's own key, so its replay needs no guessing.
 - **Byte-identical packages.** Each task has `manifest.sha256`. A package holds no timings, so it is a pure function
   of its content; `replay` ends by comparing every rebuilt manifest with the shipped one.
 - **Pinned upstream.** G1 searches the upstream commit recorded in the run (`--upstream`), so a later replay sees the
@@ -166,6 +169,7 @@ Every guard below exists because a development run on click produced a bad task 
 | sample, wave 1 | Four rejected tasks already passed every feature test in their last round; each was rejected because one more edit block in the same reply did not match the file (49 of 126 blocks recorded so far quoted a line the file does not have) | the container's files are judged, not the edit log: once the feature tests pass, the full suite runs (G5) even if a block did not apply, since the shipped patch is the files' diff |
 | sample, wave 1 | A mutant of the mask-character feature looped forever inside a prompt; the mutation run waited out the 15-minute limit and the timeout exception crashed the task (and a timed-out `docker exec` leaves pytest running in the container) | every command runs under `timeout` inside the container; a feature-test file gets 90 s; a run that times out has no outcomes, so a hanging mutant counts as killed, the usual mutation-testing rule |
 | sample, G7 audit | Checking the shipped tasks' evidence before submitting, one task had passed G7 with **zero** mutants. Its patch was calls and assignments only (no operator applied), and its main hunk began inside one docstring and ended inside the next, so the hunk-only guess of "inside a string" was inverted: the docstring prose looked like code and the whole new method looked like a string | the patched file is tokenised and its code rows decide what is mutated; a statement-deletion operator (`stmt` → `pass`) covers call-and-assignment code; zero valid mutants now fails G7 instead of passing it |
+| sample, replay check | The first offline replay matched the run's verdict on 7 tasks, then rejected a task the run had shipped. A failing pytest log was quoted as its last 3,500 characters, cut **before** the timings were masked, so a different run time shifted the cut; the replay's look-alike lookup then served an older recorded answer that the run itself never used | output is masked before anything cuts it; a record run stores every answer it served under the request's exact key; replay is exact-only and fails loudly on a miss; the sample was regenerated and replayed again |
 
 ## 7. Assumptions
 
