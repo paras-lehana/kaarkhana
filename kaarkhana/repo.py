@@ -17,7 +17,9 @@ from kaarkhana.models import RepoSpec
 
 
 class RepoMirror:
-    def __init__(self, spec: RepoSpec, cache_dir: Path) -> None:
+    def __init__(self, spec: RepoSpec, cache_dir: Path, upstream: str = "") -> None:
+        """`upstream` pins the commit the novelty search reads (a replay passes the recorded one); default: the
+        upstream default branch as fetched now."""
         self.spec = spec
         self.path = cache_dir / "repos" / spec.key
         if not (self.path / ".git").exists():
@@ -25,7 +27,7 @@ class RepoMirror:
             self._git_root("clone", "-q", spec.repo_url + ".git", str(self.path))
         else:
             self.git("fetch", "-q", "origin")
-        self.upstream = self.git("rev-parse", "origin/HEAD").strip()
+        self.upstream = self.git("rev-parse", upstream or "origin/HEAD").strip()
 
     def git(self, *args: str) -> str:
         return subprocess.run(["git", "-C", str(self.path), *args], check=True, capture_output=True,

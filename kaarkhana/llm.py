@@ -88,6 +88,7 @@ class LLM:
         self._cool_until: dict[str, float] = {}  # model -> time before which it is skipped (after a 429)
         self._strikes: dict[str, int] = {}  # consecutive 429s; 4 means the daily quota is gone for this run
         self.calls: list[dict[str, Any]] = []  # provenance log, one row per request
+        self._index: dict[str, Path] | None = None  # replay: masked key -> cassette file
 
     # -- public -----------------------------------------------------------------------------------
     def chat(self, role: str, messages: list[dict[str, str]], *, temperature: float = 0.2,
@@ -100,8 +101,10 @@ class LLM:
         models = self.cfg.models_for(role)
         request = {"models": list(models), "messages": messages, "temperature": temperature,
                    "max_tokens": max_tokens, "reasoning_effort": effort}
-        key = hashlib.sha256(json.dumps(request, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+        key = _key(request)
         path = self.dir / f"{key}.json"
+        if self.cfg.mode == "replay" and not path.exists():
+            path = self._replay_index().get(_key(_masked(request)), path)
         if path.exists() and self.cfg.mode in ("record", "replay"):
             rec = json.loads(path.read_text(encoding="utf-8"))
             reply = Reply(rec["text"], rec["model"], True, 0.0, rec.get("usage", {}))
@@ -117,6 +120,18 @@ class LLM:
             self.calls.append({"role": role, "key": key[:16], "model": reply.model, "cached": reply.cached,
                                "seconds": round(reply.seconds, 2), "usage": reply.usage})
         return reply
+
+    def _replay_index(self) -> dict[str, Path]:
+        """Masked request key -> cassette file. Test-runner output that is fed back to the model (pytest's
+        "in 1.23s", memory addresses, temp-dir counters) differs between runs; replay matches on everything else."""
+        with self._lock:
+            if self._index is None:
+                self._index = {}
+                for f in sorted(self.dir.glob("*.json")):
+                    rec = json.loads(f.read_text(encoding="utf-8"))
+                    if "request" in rec:
+                        self._index.setdefault(_key(_masked(rec["request"])), f)
+            return self._index
 
     # -- transport --------------------------------------------------------------------------------
     def _live(self, models: tuple[str, ...], messages: list[dict[str, str]], temperature: float, max_tokens: int,
@@ -199,6 +214,30 @@ class LLM:
                     self._last_call[model] = time.time()
                     return
             time.sleep(wait)
+
+
+def _key(request: dict[str, Any]) -> str:
+    return hashlib.sha256(json.dumps(request, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+_VOLATILE = (
+    (re.compile(r"\b\d+(?:\.\d+)?s\b"), "<T>s"),  # pytest durations: "in 1.23s", "0.01s call"
+    (re.compile(r"\b\d+:\d\d:\d\d\b"), "<T>"),  # long-run durations "(0:01:05)"
+    (re.compile(r"0x[0-9a-fA-F]{6,}"), "0x<ADDR>"),  # object reprs
+    (re.compile(r"pytest-\d+"), "pytest-<N>"),  # tmp_path counters
+    (re.compile(r"results-[0-9a-f]{6}"), "results-<ID>"),
+)
+
+
+def mask_volatile(text: str) -> str:
+    for pattern, repl in _VOLATILE:
+        text = pattern.sub(repl, text)
+    return text
+
+
+def _masked(request: dict[str, Any]) -> dict[str, Any]:
+    return {**request, "messages": [{**m, "content": mask_volatile(m.get("content", ""))}
+                                    for m in request.get("messages", [])]}
 
 
 def _error_body(exc: Exception) -> str:

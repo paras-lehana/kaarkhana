@@ -59,7 +59,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     run_dir, cache = Path(args.runs) / args.run_id, Path(args.cache)
     llm = LLM(LLMConfig.from_env(), run_dir / "cassette")
     _say(f"run {args.run_id}: repo {adapter.spec.slug}@{adapter.spec.base_ref} llm mode {llm.cfg.mode}")
-    mirror = RepoMirror(adapter.spec, cache)
+    mirror = RepoMirror(adapter.spec, cache, upstream=args.upstream)
     image = build_image(adapter, cache)
     _say(f"P0 profile: image {image}")
     wb = Workbench(adapter, image, run_dir / "work" / "_profile")
@@ -116,6 +116,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     _dump(run_dir / "llm_calls.json", llm.calls)
     _dump(run_dir / "summary.json", {
         "run_id": args.run_id, "repo": adapter.spec.slug, "base_commit": adapter.spec.base_commit,
+        "upstream_commit": mirror.upstream,
         "llm_models": list(llm.cfg.models), "llm_mode": llm.cfg.mode, "llm_calls": len(llm.calls),
         "llm_cached": sum(1 for c in llm.calls if c["cached"]), "candidates": len(cands),
         "novelty_rejected": sorted(invalid), "built": [d.task_name for d in drafts],
@@ -168,6 +169,8 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--workers", type=int, default=4)
     run.add_argument("--profile-runs", type=int, default=3)
     run.add_argument("--skip-harbor", action="store_true")
+    run.add_argument("--upstream", default="", help="pin the upstream commit G1 searches (a replay passes the "
+                                                    "recorded upstream_commit)")
     val = sub.add_parser("validate", help="Harbor nop/oracle matrix for packaged tasks")
     val.add_argument("--jobs", default="runs/validate/jobs")
     val.add_argument("--workers", type=int, default=4)

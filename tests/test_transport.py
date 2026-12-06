@@ -30,3 +30,22 @@ def test_judge_role_uses_light_models_and_writers_use_main_list():
     assert cfg.models_for("align") == LIGHT_MODELS
     assert cfg.models_for("implement") == ("strong", "lite")
     assert LLMConfig("u", "k", ("strong",), "replay", 4.1).models_for("align") == ("strong",)
+
+
+def test_replay_matches_a_request_whose_runner_output_changed(tmp_path):
+    import json
+
+    from kaarkhana.llm import LLM, _key, mask_volatile
+
+    cfg = LLMConfig("u", "", ("strong", "lite"), "replay", 4.1, LIGHT_MODELS)
+    recorded = {"models": ["strong", "lite"], "temperature": 0.1, "max_tokens": 32000, "reasoning_effort": "medium",
+                "messages": [{"role": "user", "content": "FAILED t.py::test_a - <obj at 0x7f3a9c2b1d90>\n"
+                                                         "=== 1 failed, 4 passed in 1.23s ==="}]}
+    (tmp_path / f"{_key(recorded)}.json").write_text(
+        json.dumps({"role": "implement", "request": recorded, "text": "PATCH", "model": "strong", "usage": {}}),
+        encoding="utf-8")
+    now = "FAILED t.py::test_a - <obj at 0x7f00deadbeef>\n=== 1 failed, 4 passed in 0.98s ==="
+    reply = LLM(cfg, tmp_path).chat("implement", [{"role": "user", "content": now}], temperature=0.1)
+    assert reply.text == "PATCH" and reply.cached
+    assert mask_volatile("in 1.23s") == mask_volatile("in 0.98s")
+    assert mask_volatile("R1 returns 3") == "R1 returns 3"
