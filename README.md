@@ -12,6 +12,7 @@ Built for the Innodata AI Hackathon 2026, Track 1 (Coding Task Factory), on
 
 - **18** ideas proposed; **1** rejected by G1; **13** built; **6** passed every gate and were packaged.
 - Harbor 0.25 on every shipped task: **6/6** with `nop` = 0.0 and `oracle` = 1.0 ([matrix](evidence/harbor-matrix.md)).
+- Replayed offline with no API key from the recorded model exchanges: **6/6** packages byte-identical ([replay log](evidence/replay.log)).
 - Every rejected task keeps the gate and the reason: [evidence page](evidence/report.html), [per-task histories](runs/sample/drafts/).
 
 | Task | Variation cell (subsystem · change · surface) | fail→pass tests | mutants caught | Harbor nop / oracle |
