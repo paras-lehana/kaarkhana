@@ -8,6 +8,8 @@ Built for the Innodata AI Hackathon 2026, Track 1 (Coding Task Factory), on
 [pallets/click](https://github.com/pallets/click) at release **8.5.1**
 (`cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`).
 
+**Demo video (2 min):** [the factory running end to end, the evidence page and the Harbor matrix](https://upload.lehana.in/s/VUXeMdzTWxJTAGba1jujrw/kaarkhana-guarded-coding-task-factory-innodata-a.mp4)
+
 ## Results: the sample run on click 8.5.1
 
 - **18** ideas proposed; **1** rejected by G1; **13** built; **6** passed every gate and were packaged.
